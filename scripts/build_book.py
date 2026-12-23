@@ -530,7 +530,7 @@ def main() -> int:
         f"<strong>{len(disk_imgs)}</strong> 张 2x 架构图<br>"
         f"中文字符：<strong>{cjk_chars:,}</strong> · 总字符：<strong>{total_chars:,}</strong>"
     )
-    search_json = json.dumps(search_index[:450], ensure_ascii=False)
+    search_json = json.dumps(search_index[:1200], ensure_ascii=False)
     for out_file, body_chunk in ((ROOT_HTML, body_html_root), (SITE_HTML, body_html_site)):
         page_html = (
             HTML_TEMPLATE.replace("__STATS_HTML__", stats_html)

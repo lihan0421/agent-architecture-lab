@@ -167,11 +167,11 @@ def diag_00_cover() -> tuple[str, int]:
         </div>
       </div>
       <div class="metrics">
-        <div class="metric"><div class="mv">10 章</div><div class="ml">从导论到亲手手搓实战</div></div>
-        <div class="metric"><div class="mv">24 张</div><div class="ml">2x Retina 高清架构信息图</div></div>
-        <div class="metric"><div class="mv">45,000+</div><div class="ml">字深度源码剖析与权衡分析</div></div>
+        <div class="metric"><div class="mv">12 章</div><div class="ml">由浅入深 + 渐进手搓实战</div></div>
+        <div class="metric"><div class="mv">30 张</div><div class="ml">2x Retina 多样化高清配图</div></div>
+        <div class="metric"><div class="mv">100,000+</div><div class="ml">总字符 · 33,000+ 纯汉字白话精讲</div></div>
         <div class="metric"><div class="mv">8 模块</div><div class="ml">零依赖可跑 Mini-Hermes</div></div>
-        <div class="metric"><div class="mv">10+ 项</div><div class="ml">自动化契约测试全绿验证</div></div>
+        <div class="metric"><div class="mv">11 项</div><div class="ml">自动化契约测试全绿验证</div></div>
       </div>
     </div>
     """
@@ -290,23 +290,25 @@ def diag_01_panorama() -> str:
     </div>
 
     <div class="zone t-slate mt14">
-      <div class="zone-title"><div class="zleft">推荐学习路径（10 章渐进式精读）</div><span class="chip">总计 45,000+ 字 · 24 张架构图 · 真实源码摘录</span></div>
-      <div class="grid g5" style="gap:8px;">
-        <div class="card"><div class="card-h"><span class="num">1</span>全景与铁律</div><div class="card-b">三大设计原则 + 一核多端</div></div>
-        <div class="card"><div class="card-h"><span class="num n-blue">2</span>模型与协议</div><div class="card-b">ProviderProfile + 双路由</div></div>
-        <div class="card"><div class="card-h"><span class="num n-teal">3</span>执行循环</div><div class="card-b">AIAgent + 43 阶段状态机</div></div>
-        <div class="card"><div class="card-h"><span class="num n-blue">4</span>缓存与压缩</div><div class="card-b">KV-Cache + 两层压缩</div></div>
-        <div class="card"><div class="card-h"><span class="num n-amber">5</span>工具与沙箱</div><div class="card-b">Registry + RPC + 预算</div></div>
-        <div class="card"><div class="card-h"><span class="num n-purple">6</span>记忆与技能</div><div class="card-b">FTS5 + SKILL + Curator</div></div>
-        <div class="card"><div class="card-h"><span class="num n-teal">7</span>多代理编排</div><div class="card-b">Delegate + 隔离 + 交付</div></div>
-        <div class="card"><div class="card-h"><span class="num n-slate">8</span>网关与隔离</div><div class="card-b">双守卫 + 流契约 + Eval</div></div>
-        <div class="card"><div class="card-h"><span class="num n-red">9</span>架构横评</div><div class="card-b">Hermes vs Pi + 12 模式</div></div>
-        <div class="card"><div class="card-h"><span class="num n-green">10</span>亲手构建</div><div class="card-b">Mini-Hermes 完整实战</div></div>
+      <div class="zone-title"><div class="zleft">推荐学习路径（12 章渐进式精读 · 由浅入深）</div><span class="chip">v2.0 典藏版 · 30 张高清配图 · 零基础友好</span></div>
+      <div class="grid g6" style="gap:7px;">
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num">1</span>全景与12步</div><div class="card-b">总览 + 泳道串讲</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-blue">2</span>模型与协议</div><div class="card-b">Provider + 双路由</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-teal">3</span>执行循环</div><div class="card-b">43 阶段状态机</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-blue">4</span>缓存与压缩</div><div class="card-b">KV-Cache + 两阶段</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-amber">5</span>编辑与护栏</div><div class="card-b">V4A + 循环防死锁</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-amber">6</span>工具与生态</div><div class="card-b">沙箱/RPC/浏览器</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-purple">7</span>记忆与技能</div><div class="card-b">FTS5 + SKILL 闭环</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-teal">8</span>多代理编排</div><div class="card-b">Delegate + 隔离</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-slate">9</span>多端与网关</div><div class="card-b">RPC + 双守卫 + 流</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-red">10</span>隔离与RL</div><div class="card-b">Cron + Eval + 轨迹</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-slate">11</span>架构横评</div><div class="card-b">Hermes vs Pi</div></div>
+        <div class="card" style="padding:8px;"><div class="card-h"><span class="num n-green">12</span>7步手搓</div><div class="card-b">Mini-Hermes 实战</div></div>
       </div>
     </div>
     """
     return wrap_sheet(
-        "Hermes Agent v1.0.6 全局架构全景与 10 章学习路线图",
+        "Hermes Agent v1.0.6 全局架构全景与 12 章学习路线图",
         "围绕「窄腰核心、边缘进化、闭环学习」三大支柱展开：6 大主干模块 + 4 个横向护城河",
         "FIG 01 · ARCHITECTURE MAP",
         body,
@@ -475,7 +477,7 @@ def diag_04_providers() -> str:
             <div class="card-h">Transport 协议适配层 <span class="chip">agent/transports/</span></div>
             <div class="card-b"><ul>
               <li><code>chat_completions.py</code>（OpenAI 兼容主线）</li>
-              <li><code>codex_responses</code>（Responses API + 线程安全）</li>
+              <li><code>codex_responses</code>（Responses API、线程安全）</li>
               <li>Native Anthropic / Bedrock 协议转换</li>
               <li>统一输出标准 <code>assistant</code> 消息 + <code>reasoning</code></li>
             </ul></div>

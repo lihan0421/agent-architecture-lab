@@ -1,127 +1,202 @@
 # 第 2 章：模型接入与双路由协议层（`providers/` + `auxiliary_client`）
 
-> **本章一句话心智模型**：不要在业务逻辑里散落 `if provider == "qwen": ... elif provider == "kimi": ...`；用声明式 **`ProviderProfile`** 把厂商差异收敛成插件，并把**昂贵的主推理模型**和**廉价的辅任务模型**彻底拆成两条路由。
+> **本章一句话心智模型**：别在代码里到处写 `if provider == "deepseek": ... elif provider == "claude": ...`；把每家模型厂商的「脾气和方言」封装成一张声明式档案卡（`ProviderProfile`），再把**高智商主模型**和**便宜快辅模型**分成两条独立车道。
 
-几乎所有新手写的第一个 Agent 脚本，都直接 `from openai import OpenAI` 一把梭。刚开始一切美好，直到你同时想接入 Anthropic 原生 Prompt Caching、OpenAI Codex Responses API、Gemini 思考预算、DeepSeek/Kimi 推理强度参数、以及本地 Ollama/LM Studio —— 你的调用函数会迅速腐烂成 800 行的 `if/elif` 怪兽，而且每次加新模型都要改 7 个地方（鉴权、模型列表、健康检查、配置向导、URL 探测、上下文长度、请求体拼装）。
+---
 
-Hermes Agent `v1.0.6` 用 `providers/`（4 个核心文件）+ `plugins/model-providers/`（**37 个内置模型插件**）+ `agent/transports/` + `agent/auxiliary_client.py` 优雅地根治了这个问题。
+## 2.1 从一个真实的崩溃故事说起：为什么「兼容 OpenAI」最坑人？
+
+几乎每个开发者写第一版 Agent 时，心里都是这么想的：
+
+> *「现在不都说兼容 OpenAI API 嘛！我直接 `from openai import OpenAI` 改个 `base_url` 不就通吃全宇宙了？」*
+
+头三天确实很丝滑。直到第四天，你兴冲冲地想给用户加上「自由切换 Claude / GPT / DeepSeek / Kimi / Qwen / Gemini / 本地 Ollama」的功能，噩梦就开始了：
+
+- 切到某款推理模型时，你习惯性传了 `temperature=0.2`，结果对面直接摔回一个冷冰冰的 `HTTP 400: temperature is not supported`！
+- 切到 Kimi 和 Qwen 时，思考强度参数一个要放在 JSON 顶层叫 `reasoning_effort`，另一个要拆成 `extra_body` 里的 `enable_thinking` + `thinking_budget`！
+- 切到 OpenAI Codex 的新 `Responses API` 时，数据结构和传统的 `Chat Completions` 完全长得不一样！
+- 切到 Anthropic 原生接口时，提示词缓存标记 `cache_control` 规则严苛；而当你从 Anthropic 切回中转网关 LiteLLM 时，历史消息里残留的旧 `cache_control` 字段又会直接炸出 400！
+- 最后，你那个原本 30 行的 `call_llm()` 函数，在三个月内膨胀成了 **800 行的 `if/elif` 恐怖怪兽**，每次加一家新厂商，还要同时去改鉴权、模型列表、健康检查、配置向导等 7 个地方。
+
+**Hermes Agent `v1.0.6` 就是为了彻底终结这种痛苦，才设计了 `providers/` + `plugins/model-providers/`（37 个内置模型插件）+ `agent/auxiliary_client.py` 这三件套。**
 
 ![模型接入与双路由协议层：ProviderProfile + Transport + Aux 分离](../assets/diagrams/04-provider-transport-layer.png)
 
 ---
 
-## 2.1 `ProviderProfile`：一次声明，七处自动复用
+## 2.2 一张「档案卡」走天下：`ProviderProfile`
 
-打开 [`providers/base.py`](https://github.com/NousResearch/hermes-agent/blob/04033c29c63/providers/base.py)（924 行），你会发现 Hermes 对「一家推理厂商」的抽象既克制又精准——它就是一个 `ProviderProfile` 数据类 + 几个高内聚的钩子方法，加上一个非常聪明的哨兵对象 `OMIT_TEMPERATURE`：
+用生活类比来说，`ProviderProfile` 就像**外卖平台给每家餐厅建的标准档案卡**——上面写清楚餐厅地址、营业执照（鉴权方式）、特色要求（「本店不接微辣」）、菜单抓取接口。外卖骑手（Transport 层）只要照着档案卡送餐就行，完全不需要在骑手脑子里背 37 家餐厅的脾气！
+
+打开真实源码 [`providers/base.py`](https://github.com/NousResearch/hermes-agent/blob/04033c29c63/providers/base.py)（924 行），看这张档案卡最核心的 6 个字段和钩子：
 
 ```python
-# 来源：providers/base.py (节选与语义注释)
-OMIT_TEMPERATURE = object()  # 哨兵：严禁发送 temperature 字段！
-# 为什么要区分 None 和 OMIT_TEMPERATURE？
-# - temperature=None       -> 使用调用方默认值（如 0.2 或服务端默认）
-# - temperature=OMIT_TEMPERATURE -> 某些推理模型(如 o 系列/特定网关)只要传了 temperature 字段就直接 HTTP 400！
+# 来源：providers/base.py (节选与白话注释)
+
+# 巧思：用独一无二的哨兵对象，区分「没传温度」和「严禁传温度字段」！
+# - temperature = None              -> 用调用方/服务端默认值（比如 0.2）
+# - temperature = OMIT_TEMPERATURE  -> 连 JSON 里的 "temperature" 键都直接删掉，防推理模型报 400！
+OMIT_TEMPERATURE = object()
 
 class ProviderProfile:
-    # URL 主机名识别（默认从 base_url 推导）
+    # 1) 怎么认出是我家域名？（默认自动从 base_url 推导）
     def get_hostname(self) -> str: ...
 
-    # 厂商专属消息预处理（如 Qwen 归一化为 list-of-parts 并注入 cache_control）
+    # 2) 发包前怎么帮我家预处理消息？
+    #    例：Qwen 需要把消息归一化成 list-of-parts 结构并注入 cache_control
     def prepare_messages(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]: ...
 
-    # 厂商专属 extra_body（如 OpenRouter 路由偏好、Gemini thinking_config）
+    # 3) 我家 extra_body 里有哪些专属扩展参数？
+    #    例：OpenRouter 路由偏好、Gemini 的 thinking_config
     def build_extra_body(self, **ctx) -> dict[str, Any]: ...
 
-    # 拆分顶层 kwargs 与 extra_body（例如 Kimi 把 reasoning_effort 放顶层，Qwen 拆成 enable_thinking/thinking_budget）
+    # 4) 哪些推理参数放顶层 kwargs，哪些放 extra_body？
+    #    例：Kimi 把 reasoning_effort 放顶层；Qwen 拆成 enable_thinking / thinking_budget
     def build_api_kwargs_extras(self, **ctx) -> tuple[dict[str, Any], dict[str, Any]]: ...
 
-    # 每模型支持的推理档位词汇表（必须纯读缓存，因为在请求热路径上调用！）
-    # 返回 None=走默认，()=该模型不接受任何推理参数，tuple=合法档位用于 clamp
+    # 5) 这款模型到底支持哪几档推理强度？（必须只读本地缓存，绝不能发网络请求拖慢热路径！）
+    #    返回 None = 用默认规则；() = 该模型不接受任何推理参数；tuple = 合法档位，超出的自动 clamp 钳制
     def supported_reasoning_efforts(self, model: str) -> tuple[str, ...] | None: ...
 
-    # 在线模型目录抓取（默认 GET {models_url}/models；Bedrock/Anthropic OAuth/OpenRouter 可重写）
+    # 6) 怎么拉取这家店的最新菜单（可用模型列表）？
+    #    默认请求 {models_url}/models；像 Bedrock(无 REST)、Anthropic(OAuth) 可以自己重写
     def fetch_models(self, *, api_key: str) -> list[str]: ...
 ```
 
-### 「一次声明，七处自动接线」的威力
+### 「一次填表，七处自动通电」是什么体验？
 
-在 `providers/__init__.py` 中，注册表采用 **惰性发现（lazy discovery）**：第一次调用 `get_provider_profile()` 或 `list_providers()` 时，自动扫描仓库内的 `plugins/model-providers/<name>/` 和用户私有的 `$HERMES_HOME/plugins/model-providers/<name>/`（后者支持私有覆盖）。一旦注册成功，下游 **7 个核心子系统** 会自动从同一份 `ProviderProfile` 读取数据，零重复维护：
+在 `providers/__init__.py` 里，Hermes 用了 **惰性自动发现（lazy discovery）**：第一次需要查某家厂商时，自动扫描仓库内的 `plugins/model-providers/<name>/` 和用户私有的 `$HERMES_HOME/plugins/model-providers/<name>/`（私有目录还能覆盖默认配置）。一旦扫进来，下游 **8 个模块** 全部直接读这同一张档案卡：
 
-| 下游消费方 | 自动获得的声明数据 |
-| :--- | :--- |
-| `hermes_cli/auth_plugin_providers.py` | 自动镜像到 `PROVIDER_REGISTRY`，接入统一鉴权流 |
-| `hermes_cli/models.py` | 自动扩充 `CANONICAL_PROVIDERS` 并调用 `fetch_models()` |
-| `hermes_cli/doctor.py` | 自动为所有 `auth_type="api_key"` 插件添加 `/models` 健康探测 |
-| `hermes_cli/config.py` | 自动将插件 `env_var` 注入 `OPTIONAL_ENV_VARS` 向导 |
-| `hermes_cli/runtime_provider.py` | URL 未命中时回退读取 `profile.api_mode` |
-| `agent/model_metadata.py` | 通过 `profile.get_hostname()` 把域名反查为厂商名 |
-| `agent/auxiliary_client.py` | 优先读取 `profile.default_aux_model` 作为默认辅模型 |
-| `agent/transports/chat_completions.py` | 每次发包调用 `prepare_messages` / `build_extra_body` / `build_api_kwargs_extras` |
+1. **鉴权模块**（`auth_plugin_providers.py`）：自动知道这家店要 API Key 还是 OAuth；
+2. **模型目录**（`hermes_cli/models.py`）：运行 `hermes model` 时自动出现新厂商和它的实时模型菜单；
+3. **体检命令**（`hermes_cli/doctor.py`）：自动帮你给这家 `/models` 接口跑一次健康探测；
+4. **配置向导**（`hermes_cli/config.py`）：自动把它的 `API_KEY` 变量名加入安装引导；
+5. **运行时路由**（`runtime_provider.py`）：URL 识别不出时自动回退读 `profile.api_mode`；
+6. **模型元信息**（`model_metadata.py`）：域名反查厂商名，决定上下文窗口大小；
+7. **辅模型默认选型**（`auxiliary_client.py`）：直接读 `profile.default_aux_model`；
+8. **请求拼装**（`agent/transports/chat_completions.py`）：每次发请求自动调钩子。
 
-> **工程启示**：在设计自己的 Agent 框架时，即使你最初只接入 2 家模型（比如 DeepSeek 和 OpenAI），也强烈建议第一天就定义好 `ProviderProfile` Dataclass。等到你要接入第 3 家推理模型或私有 vLLM 集群时，你只需新增一个配置对象，主循环一行不用动。
+你不用担心「加个新模型是不是漏改了某个文件」——**只要档案卡填对了，全系统 8 个地方同步生效！**
 
 ---
 
-## 2.2 厂商协议差异：为什么不能只假设「所有厂商都兼容 OpenAI」？
+## 2.3 五大常见厂商协议暗坑（帮你省下三天踩坑时间）
 
-虽然市面上 80% 的平台号称「OpenAI 兼容」，但在真实生产环境（尤其是强工具调用 + 推理模型 + Prompt Cache 场景）里，厂商间的隐形坑多到令人发指。Hermes 在 `agent/transports/` 中把这些差异彻底收口，下面是最常见的 5 类协议裂痕与 Hermes 的解法：
+即便你现在只接 3 家模型，下面这张对照表也绝对值得收藏：
 
-| 差异维度 | 常见踩坑现象 | Hermes 的归一化做法 |
+| 暗坑类型 | 你会遇到的真实报错 | Hermes 怎么一招化解 |
 | :--- | :--- | :--- |
-| **Temperature 参数** | 推理模型收到 `temperature=0.2` 直接返回 HTTP 400 | `OMIT_TEMPERATURE` 哨兵直接从 JSON Payload 移除该键 |
-| **Reasoning 参数位置** | 有的放顶层 `reasoning_effort`，有的放 `extra_body.thinking`，且允许档位各异 | `build_api_kwargs_extras()` 拆分 + `supported_reasoning_efforts()` 缓存级 Clamp |
-| **API 形态裂变** | Chat Completions vs OpenAI Responses API（Codex）vs 原生 Anthropic Messages vs Bedrock | 按 `api_mode` 分派到不同 Transport 模块，统一输出内部 `assistant` 消息（推理过程统一落到 `assistant_msg["reasoning"]`） |
-| **缓存控制标记** | LiteLLM 某些路由在 `role: tool` 分片上挂 `cache_control` 会报错；切换厂商后旧标记会引发 400 | `prompt_caching.py` 每次发包前先 `_strip_prior_decoration()`，再按 `tool_part_markers` 与 `native_anthropic` 做 Copy-on-Write 装饰 |
-| **Tool Call ID 格式** | 并行调用 ID 撞车、Responses API 缺少匹配 ID、跨模型续聊时 ID 格式不合法 | `uniquify_tool_call_ids()` + `deterministic_call_id()` + `_split_responses_tool_id()` |
-
-### 真实线上血泪案例（来自 `pyproject.toml` 注释）
-
-翻看 Hermes 根目录 [`pyproject.toml`](https://github.com/NousResearch/hermes-agent/blob/04033c29c63/pyproject.toml)，你会看到两段极其硬核的工程注释，简直是教科书级别的生产防御：
-
-1. **非主线程调用 Responses API 段错误（Segfault）**：
-   `pydantic-core 2.41.5`（由 `pydantic 2.12.5` 拉取）在**非主线程**执行 OpenAI SDK 的 Responses API（`codex_responses`）时会直接触发底层 **C/Rust segfault 进程崩溃**！Hermes 因此强制将 `pydantic` 精确锁定到 `==2.14.4`（引入 `pydantic-core 2.46.4`）。
-2. **精确锁死依赖版本 `==X.Y.Z` 防供应链投毒**：
-   Hermes 所有核心直接依赖全部禁用 `>=X,<Y` 区间语法，改用精确锁死 `==X.Y.Z` —— 原因是 2026 年 5 月发生 Mini Shai-Hulud 蠕虫攻击污染 `mistralai 2.4.6` 事件，如果使用范围依赖，在隔离前的数小时内所有新安装用户都会直接中招。并且遵循最小核心依赖原则：特定厂商 SDK（`anthropic`、`firecrawl-py`、`exa-py`）全部放进 optional extras，按需安装，缩小爆炸半径。
+| **1. 温度字段过敏** | 推理模型收到 `temperature=0.2` 直接 400 | 用 `OMIT_TEMPERATURE` 哨兵直接把字段从 payload 删干净 |
+| **2. 思考参数各放各处** | 有的放顶层，有的放 `extra_body`，传错档位名直接 400 | `build_api_kwargs_extras()` 拆分位置 + `supported_reasoning_efforts()` 自动钳制到合法档位 |
+| **3. 同一厂商多种 API 形态** | Chat Completions vs Codex Responses API vs 原生 Anthropic Messages | 按 `api_mode` 走不同 Transport 适配器，向外统一吐出同一种内部消息（推理文本统一存进 `assistant_msg["reasoning"]`） |
+| **4. 缓存标记串台污染** | 换模型后，历史消息里残留上一家私有 `cache_control` 引发报错 | 每次发包前做 Copy-on-Write：先剥离旧标记，再按当前厂商规则重新贴（第 4 章详解） |
+| **5. Tool Call ID 撞车/缺失** | 并行调用 ID 重复、跨模型续聊 ID 不符合格式要求 | `uniquify_tool_call_ids()` + `deterministic_call_id()` 自动修复并保证唯一 |
 
 ---
 
-## 2.3 主推理与辅模型（`auxiliary_client.py`）双路由分离
+## 2.4 双车道省钱绝招：主推理与辅模型彻底分离
 
-这是一个**投入产出比极高、但 90% 的自研 Agent 都没做**的架构设计。
+**这是所有自研 Agent 性价比最高、却最容易被忽视的一个架构开关。**
 
-在一个成熟 Agent 的生命周期里，其实存在两种截然不同的 LLM 调用：
+你仔细想想：一个 Agent 一天发出去的 LLM 请求里，其实只有一半是真的「动脑筋解题」，另一半全是在「干办公室打杂的活」：
 
-1. **主推理调用（Main Turn）**：决定下一步调什么工具、定位复杂 Bug、写核心代码、综合多源证据做决策。这类调用**必须使用智商最高、定价最贵的主模型**。
-2. **辅助侧路调用（Auxiliary / Side-LLM Work）**：
-   - 上下文压缩摘要（`compression`）
-   - 会话标题生成（`title generation`）
-   - 跨会话检索总结（`session_search`）
-   - 视觉图片解析（`vision`）
-   - 向量嵌入（`embedding`）
-   - 技能维护审阅（`curator`）
+- 把 50 轮旧对话总结成 300 字摘要（`compression`）
+- 给新对话起个简短标题（`title_generation`）
+- 从搜索到的 10 条历史聊天记录里提炼答案（`session_search`）
+- 看一眼网页截图里按钮在哪（`vision`）
+- 给长文档算向量（`embedding`）
+- 定期帮 Agent 整理哪些过期技能该归档（`curator`）
 
-把所有这些「打杂任务」全丢给主模型，既慢又贵。Hermes 在 `agent/auxiliary_client.py` 中实现了统一的 **`_resolve_auto_route`** 解析器：用户在 `config.yaml` 的 `auxiliary:` 节点下，可以为**每一种侧路任务单独指定 `provider / model / base_url / reasoning_effort / fallback_chain`**！
+如果你用**主模型（比如最贵的旗舰推理模型）**去做「给对话起个 5 个字的标题」，就好比**花 1,000 块/小时请首席架构师来帮办公室贴快递单**！
 
-### 关键安全细节：Aux 钩子与主回路事件严格隔离（`#79733`）
+Hermes 在 [`agent/auxiliary_client.py`](https://github.com/NousResearch/hermes-agent/blob/04033c29c63/agent/auxiliary_client.py) 里专门开辟了第二条车道——用户可以在 `config.yaml` 的 `auxiliary:` 节点下，给上面每一种打杂任务单独指定一个**又快又便宜的小模型**（甚至直接用本地 Ollama 免费跑！），并配上独立的 `fallback_chain` 备胎链：
 
-在 `auxiliary_client.py` 中，每一次真实的物理网络请求都通过 `_relay_sync_completion` / `_relay_async_completion` / `_relay_sync_stream` 漏斗发出，并触发独立的 **`pre_auxiliary_call` / `post_auxiliary_call`**（observer-only、fail-open，携带 `aux_task` 字段）。源码注释特别强调：
+```yaml
+# 示意配置：主脑负责写代码和决策，小模型负责所有打杂摘要
+model:
+  default: claude-opus-4-6
 
-> **主循环的 `pre_api_request` / `post_api_request` 绝对不允许为 Aux 调用触发！**
+auxiliary:
+  compression:
+    model: gemini-2.5-flash    # 摘要又快又便宜，省下 70%+ 成本！
+    fallback_chain:
+      - deepseek-chat
+  title_generation:
+    model: qwen3-4b            # 甚至可以走本地免费小模型
+  curator:
+    model: deepseek-chat
+```
 
-为什么？因为如果你的 UI 进度条、迭代计数器、计费仪表盘或中间件监听了 `pre_api_request`，一次后台静默的标题生成或 Curator 评审就会错误地拨动主对话的步数计数器、污染用户看到的「第 N 次思考」状态，甚至把压缩摘要误记为主模型响应！
+### 一个很细节、但救命的隔离规范（Issue `#79733`）
+
+所有的辅模型请求都会穿过 `_relay_sync_completion` / `_relay_async_completion` / `_relay_sync_stream` 统一漏斗，并触发独立的 **`pre_auxiliary_call` / `post_auxiliary_call`** 观察者事件（带着 `aux_task` 标签）。
+
+**源码特别警告**：绝对不允许让这些后台打杂调用去触发主循环的 `pre_api_request` / `post_api_request`！否则你的界面进度条、计费面板和迭代计数器就会彻底乱套——用户明明只发了一句话，结果看到屏幕上疯狂跳出「第 2 次思考：正在总结旧对话……」。
+
+> 💡 **线上踩坑深水区（可先跳过，上线前必看）**：打开 Hermes 根目录 [`pyproject.toml`](https://github.com/NousResearch/hermes-agent/blob/04033c29c63/pyproject.toml)，你会看到两条极其震撼的真实生产记录：
+> 1. **C/Rust 段错误崩溃**：`pydantic-core 2.41.5` 在**非主线程**调用 OpenAI SDK 的 `Responses API`（`codex_responses`）时会直接触发底层 **segfault** 把整个进程打挂！所以 Hermes 把依赖死死钉在 `pydantic==2.14.4`（拉取修复后的 `pydantic-core 2.46.4`）。
+> 2. **禁用区间版本防投毒**：Hermes 核心直接依赖全部采用精确锁定 `==X.Y.Z`，严禁写 `>=1.0,<2.0`。原因是在 2026 年 5 月遭遇了 `Mini Shai-Hulud` 蠕虫投毒 `mistralai 2.4.6` 事件——如果用范围依赖，隔离前数小时内所有新装用户都会直接中招！同时，厂商专属 SDK 全部放到 optional extras，默认不装，大幅缩小攻击面。
 
 ---
 
-## 2.4 本章设计权衡与可抄作业清单
+## 2.5 设计权衡与本章可抄作业清单
 
-| 方案选择 | 优点 | 缺点 | 结论 |
+| 方案选择 | 好处 | 风险/代价 | 适合谁 |
 | :--- | :--- | :--- | :--- |
-| 硬编码 `OpenAI()` 客户端 | 上手快，10 行能跑 | 加第 2 家厂商立刻爆炸，无法隔离推理参数差异 | 仅适合 1 小时原型 |
-| 通用厚抽象框架（如 LiteLLM 强耦合） | 覆盖厂商广 | 黑盒行为难控、错误栈深、缓存标记易被吞或乱改 | 适合网关代理，不适合追求极致可控的 Harness |
-| **Hermes `ProviderProfile` + 轻量 `Transport` 适配** | 声明式插件、零条件阶梯、精确控制缓存标记与 `OMIT_TEMPERATURE` | 前期需要定义好约 6 个钩子方法 | **生产级 Agent 最佳平衡点** |
+| 直接硬编码 `OpenAI()` | 10 行跑起来，最快看到 Hello World | 接第 2 家模型就开始痛苦堆积 `if/elif` | 1 小时验证 Demo |
+| 套一层厚重的第三方全能网关 SDK | 开箱兼容 100 家 | 黑盒难调试、私有缓存标记易被吞或乱改 | 内部统一中转代理 |
+| **Hermes `ProviderProfile` + 轻量 `Transport`** | 声明式、零条件分支、精确掌控每个字段和缓存标记 | 启动期要多写 ~50 行结构定义 | **所有想长期维护的自研 Agent** |
 
-### 可抄作业清单
+- [ ] 第一天就建一个 `ProviderProfile` dataclass（含 `name`, `base_url`, `api_key_env`, `default_model`, `aux_model`, `temperature`，以及 `OMIT_TEMPERATURE` 哨兵）。
+- [ ] 在代码里留好 **`AuxiliaryRouter`** 这个接缝：哪怕初期主辅模型填成同一个，未来切便宜模型只需改 1 行配置。
+- [ ] 给每次调用打上 `purpose` 标签（`"main"` / `"aux_compression"` / `"subagent"`），计费和进度条只统计 `"main"`。
+- [ ] 关键依赖精确锁版本号，不要让上游凌晨发版偷偷弄崩你的线上 Agent。
 
-- [ ] 定义 `ProviderProfile` dataclass，至少包含 `name`, `base_url`, `api_key_env`, `default_model`, `aux_model`, `temperature`（支持 `OMIT_TEMPERATURE` 哨兵）, `prepare_messages()` 钩子。
-- [ ] 第一天就引入 **`AuxiliaryRouter`**，哪怕你暂时把 `aux_model` 设成和 `default_model` 一样，只要路由点分开了，以后切便宜模型只需改一行配置就能省下 60%+ 的辅助开销。
-- [ ] 确保辅任务调用使用独立日志/事件标记（如 `purpose="aux_compression"`），绝不混淆主循环步数统计。
-- [ ] 对你的 `requirements.txt` / `pyproject.toml` 中的关键依赖使用精确版本锁定，防止上游突然升级触发 SDK 回归或供应链风险。
+---
+
+## 2.6 手把手推演：一次切换模型的真实请求变化
+
+光看概念容易晕，我们直接跟着一个真实场景走一遍——假设用户正在用 **DeepSeek Reasoner** 查 Bug，查到一半觉得太贵，在 REPL 里输入 `/model qwen-plus` 切到了通义千问。底层 `ProviderProfile` 到底帮你默默做了哪些脏活？
+
+1. **地址与钥匙切换**：从 `ProviderProfile("deepseek")` 换成 `ProviderProfile("qwen")`。鉴权层自动去拿 `DASHSCOPE_API_KEY`，如果当前没配，直接友好报错告诉你去哪配，而不会发个空 Bearer Token 出去等对面返回莫名其妙的 401。
+2. **温度参数自适应**：DeepSeek 推理模型可能标记了 `temperature = OMIT_TEMPERATURE`，上一轮发出去的 JSON 里压根没有 `"temperature"` 这个键；切回 Qwen 后，钩子自动按 Qwen 的偏好补上合适的默认值。
+3. **推理强度翻译**：你在设置里选了「高强度思考（high）」。在 OpenAI 系里它被放在顶层字段 `reasoning_effort: "high"`；到了 Qwen 这里，`build_api_kwargs_extras()` 把它翻译成了 `extra_body: {"enable_thinking": True, "thinking_budget": 4096}`；如果遇到一家完全不支持思考参数的旧模型，`supported_reasoning_efforts()` 返回空元组 `()`，Transport 就干净地把这两个参数全删掉，避免对面报 400。
+4. **私有缓存标记大扫除**：假如上一轮你用的是 Anthropic，历史消息数组里贴满了 `cache_control: {"type": "ephemeral"}` 贴纸；发给 Qwen 之前，`prompt_caching.py` 自动先撕掉旧贴纸，再按 Qwen 自己的规则重贴。整个过程，**原始对话历史一字未动！**
+
+---
+
+## 2.7 初学者最容易问的 4 个问题（FAQ）
+
+**问 1：我自己写个人小项目，只打算用一家模型（比如 DeepSeek），还有必要折腾 `ProviderProfile` 吗？**
+答：非常值得！你不需要写 Hermes 那么庞大的 37 个插件自动发现系统，**只需写一个 20 行的 `@dataclass class ProviderProfile`** 就够了。最大的好处不是「今天能切 37 家模型」，而是把 API 地址、密钥变量名、默认模型、便宜辅模型集中放在同一个地方——三个月后 DeepSeek 发了新版本，或者你想把压缩摘要换成更便宜的小模型，只改 1 行配置就完事，完全不用满代码库翻 `model="deepseek-chat"`。
+
+**问 2：辅模型（`aux_model`）万一能力太弱，把我的压缩摘要写歪了怎么办？**
+答：摘要任务考验的其实是「阅读理解和提取清单」，并不需要顶级旗舰的复杂数学或写代码能力。选一个响应飞快、指令遵循稳的中等偏小模型（例如各家 Flash / Mini / 14B 级模型）往往性价比最高；而且 Hermes 在配置里支持 `fallback_chain` 备胎链，小模型超时或报错时自动切回备胎，极端情况下还能退回纯程序的确定性回退摘要，双重保险。
+
+**问 3：为什么 `supported_reasoning_efforts()` 的注释特别叮嘱「必须只读缓存，不准发网络请求」？**
+答：因为这个方法在**每一次发包前的热路径**上都会被调用！如果每次问大模型之前，还要先去连一次远程 `/models` 接口查它支持哪几档思考强度，不仅平白多出 300ms~1s 的网络延迟，一旦元数据接口偶尔抽风抖动，连正常聊天都会跟着瘫痪。正确做法是在后台或启动时刷新一次缓存，请求热路径永远只查内存。
+
+**问 4：怎么快速检查我接入的新模型是不是真的支持 Tool Calling 和 Cache？**
+答：别靠文档承诺！像 Hermes 一样准备两个最简「冒烟探针」（Smoke Probe）：① 发一条「请调用 `get_weather(city="Beijing")` 工具」看它返回的是标准 `tool_calls` 还是把 JSON 乱吐在正文 `content` 里；② 连续发两轮完全相同前缀的长请求（>2,000 Tokens），打印 `usage.prompt_tokens_details.cached_tokens`，如果第 2 轮返回 0，说明你的路由或参数破坏了前缀缓存！
+
+---
+
+## 2.8 动手小实验：给 `Mini-Hermes` 新增一家模型档案
+
+打开 `mini_hermes/providers.py`，试着给本地 Ollama 写一份档案，并把温度设为 `OMIT_TEMPERATURE`（模拟推理模型）：
+
+```python
+from mini_hermes.providers import OMIT_TEMPERATURE, OpenAICompatTransport, ProviderProfile
+
+ollama_profile = ProviderProfile(
+    name="ollama-local",
+    base_url="http://localhost:11434/v1",
+    api_key_env="OLLAMA_API_KEY",   # 本地服务允许为空
+    default_model="qwen3:14b",      # 主模型：负责思考和改代码
+    aux_model="qwen3:4b",           # 辅模型：负责摘要和标题
+    temperature=OMIT_TEMPERATURE,   # 模拟不接受 temperature 的推理模型
+)
+transport = OpenAICompatTransport(ollama_profile)
+```
+
+把这段代码放进 REPL 启动脚本里跑一次，抓包或打印 payload 你会看到：JSON 里确实没有 `"temperature"` 字段，而主辅模型已经被优雅拆开了！
