@@ -106,7 +106,7 @@ pub enum Decision {
 
 - [ ] 把你的工具执行默认档位设为 `read-only` 或 `workspace-write`，禁止默认 `danger-full-access`。
 - [ ] 在可写工作区检查里强制把 `.git`、`.git/hooks` 和配置目录（如 `.codex` / `.mini_codex`）标为只读禁止写入。
-- [ ] 用 `ALLOW < PROMPT < FORBIDDEN` 的有序枚举实现前缀规则引擎，多规则命中一律取 `max()`（最严优先）。
+- [ ] 用 `ALLOW < PROMPT < FORBIDDEN` 的有序枚举实现前缀规则引擎（真实 Codex 中还细分出必须真人确认的 `PromptUser`），多规则命中一律取 `max()`（最严优先）。
 - [ ] 在无头 CI 场景强制启用 `approval_policy = never`，让未授权动作立刻 fail-fast 并把原因反馈给模型。
 
 ## 七、实战拆解：当沙箱挡住正常开发命令时，优雅的“提权闭环”怎么走？

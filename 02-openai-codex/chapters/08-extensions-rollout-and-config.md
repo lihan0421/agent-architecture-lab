@@ -107,7 +107,7 @@ pub fn failure_reason(&self) -> Option<&'static str> {
 
 `codex-rs/rollout` 里的三个小模块完美演示了如何不靠重型外部基础设施就把体验做到毫秒级：
 
-1. **`reverse_jsonl_scanner.rs`**：从文件**最后一个字节**往前按块扫描换行符，只需读取末尾几 KB 就能拿到最近几轮状态和收口摘要，时间复杂度从 $O(N)$ 直接降到 $O(1)$。
+1. **`reverse_jsonl_scanner.rs`**：从文件**最后一个字节**往前按块扫描换行符，只需读取末尾几 KB 就能拿到最近几轮状态和收口摘要，时间复杂度从 `O(N)` 直接降到 `O(1)`。
 2. **`seekable_reader.rs`**：结合记录偏移索引实现按需随机寻址，用户往上滚动翻看历史时才去拉取对应片段。
 3. **`compression.rs` + `image_envelope.rs`**：老会话自动压缩省磁盘；超大 base64 图片剥离成独立引用信封，防止一张 5MB 的报错截图让每次 JSONL 扫盘都跟着负重前行。
 

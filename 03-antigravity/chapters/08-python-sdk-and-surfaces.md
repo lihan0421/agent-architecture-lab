@@ -1,10 +1,35 @@
-# 第 8 章：开源 Python SDK 深度拆解 —— 把官方 Harness 嵌进你的应用、CI 与离线环境
+# 第 8 章：开源 Python SDK 与多端表层选型 —— 什么时候用 App / CLI / IDE / Mobile / SDK
 
-> **一句话心智模型**：**`google-antigravity` Python SDK 不是一个“把 HTTP API 包了一层的薄客户端”，而是直接把打包在 wheel 里的 Go `localharness` 运行时拉起来，通过三层解耦架构给你交出一套自带安全底线、策略引擎、AST 工作流与 OpenTelemetry 观测的可编程智能体内核。**
+> **一句话心智模型**：**`google-antigravity` Python SDK 不是一个“把 HTTP API 包了一层的薄客户端”，而是直接把打包在 wheel 里的 Go `localharness` 运行时拉起来，通过三层解耦架构给你交出一套自带安全底线、策略引擎、AST 工作流与 OpenTelemetry 观测的可编程智能体内核；而理解它和另外五大产品表层的边界，能让你每次都挑到最省事的干活姿势。**
 
 ---
 
-## 一、生活类比：点外卖（托管 API） vs 把中央厨房搬进自家后院（Python SDK）
+## 一、先选对表层再动代码：六个真实工作场景帮你不选错
+
+新手最容易问：“Antigravity 又是桌面 App，又是 `agy` 命令行，又是 7 款 IDE 插件，还有手机 App、网页端和 Python SDK，我到底该开哪个？”
+
+用生活里的厨房来打比方：
+- **Antigravity App（桌面端）**：像装修齐全的**主厨中岛厨房**——仪表盘、烤箱、备菜台一应俱全，适合需要同时照看几道大菜、盯着浏览器实测效果的重型开发。
+- **IDE 扩展（VS Code / JetBrains / Xcode 等）**：像嵌在你工位旁的**便携电磁炉**——你正在某个函数里排查类型报错，不想切换窗口，随手叫它改三行看内联 Diff 就完事。
+- **CLI（`agy` 与 `agy --hub`）**：像野外露营的**钛合金气炉**——轻巧零负担、能直接塞进 SSH 远程机和 tmux 会话；加上 `--hub` 还能在 `localhost:4400` 支起一张折叠网页餐桌。
+- **Mobile（手机 / iPad）**：像揣在口袋里的**对讲机与门禁卡**——你人已经在地铁或会议室，不用写代码，只要看看哪件事卡在 `Needs you`，点一下放行或接管登录墙。
+- **Web（`antigravity.google.com`）**：像免洗碗的**共享云端厨房**——临时借用一台没装开发环境的电脑，挂载 GitHub 仓库就能派 Remote Agents 干活。
+- **Python SDK（`google-antigravity`）**：像把**中央厨房的标准化灶具搬进自家后院**——你要把智能体接进公司内部工单、CI 流水线、自动化评测或断网内网系统，用 Python 代码精准控制每一道安全门、预算和监控埋点。
+
+| 你的真实工作场景 | 首选表层 | 为什么它最合适？ |
+| --- | --- | --- |
+| 周一早上同时推进重构、修 UI、跑浏览器验收 | **Antigravity App** | 原生三栏总览、内置浏览器、MCP Apps iframe 与 Sidecars 定时任务最齐全 |
+| 已经在 JetBrains / VS Code 断点调试，顺手补单测 | **IDE 扩展** | 直接复用当前标签页、光标选区与编译器报错，内联 `Accept / Reject` 零切屏 |
+| 登在远程 Linux / GPU 服务器里排查线上故障 | **CLI `agy` / `--hub`** | 键盘流零桌面依赖，`/btw` 侧问不打断执行，`--hub` 转发端口即享可视化审阅 |
+| 下班路上批准外网请求或接管卡住的登录验证 | **Mobile App** | `Needs you` 队列聚合待审批项，支持推送通知与 `Take control` 远程接管 |
+| 新手零安装体验或给非研发同事跑文档自动化 | **Web 端** | 打开浏览器挂仓库或 Drive 即可运行隔离云端任务与 Automations |
+| 把 AI 嵌进内部服务、PR 自动审查脚本或离线设备 | **Python SDK** | 可编写强类型 `response_schema`、`when` 策略函数、AST 工作流与 OTel 链路 |
+
+记住一个朴素的判断口诀：**一次性查代码用 IDE/CLI，多任务可视化指挥用 App，离座审批用 Mobile，把 Agent 变成公司代码里的一段可测服务，才上 Python SDK。**
+
+---
+
+## 二、生活类比：点外卖（托管 API） vs 把中央厨房搬进自家后院（Python SDK）
 
 如果你需要把智能体塞进公司内部系统，通常有两条路：
 - **纯云端托管 REST/gRPC API**：像点外卖，省心、免部署，但餐具和后厨动线全由平台定，没法直接读你内网受保护的代码库或挂接本地 Python 函数。
@@ -14,7 +39,7 @@
 
 ---
 
-## 二、三层解耦架构：从 10 行上手到底层传输全透明
+## 三、三层解耦架构：从 10 行上手到底层传输全透明
 
 对照公开文档 [Antigravity SDK overview](https://antigravity.google/docs/sdk/overview) 与开源仓库 [antigravity-sdk-python](https://github.com/google-antigravity/antigravity-sdk-python)，SDK 严格划分为三层：
 
@@ -36,7 +61,9 @@ Layer 3: Connection          ConnectionStrategy <-> localharness (Go binary)
 - **Layer 2（`Conversation`）**：有状态会话引擎。管理 `ChatResponse` 独立流式游标、`Step` 执行轨迹、`ToolCall` / `ToolResult`、Token 统计、上下文压缩事件以及 `HookRunner` / `ToolRunner` / `TriggerRunner`。
 - **Layer 3（`Connection`）**：传输与后端适配层。通过本地 WebSocket（JSON 序列化 protobuf）与 Go `localharness` 通讯。三种配置子类共享同一个 `Agent` 类：`LocalAgentConfig`（Gemini / Vertex）、`LiteRTAgentConfig`（端侧离线 Gemma 4）与 `LocalOpenAIAgentConfig`（OpenAI 兼容本地服务）。
 
-### 最小安全可运行范例（Least-Privilege）
+### 最小安全可运行范例（Least-Privilege）与 `lifecycle` 生命周期拆解
+
+你可以把 `async with Agent(config) as agent:` 理解成“**租一辆自带安全检查员的工程车**”——发车前检查油量与门禁（校验 `policies` 和工作区），收车时自动熄火、关 WebSocket、回收 Go `localharness` 子进程，绝不留僵尸进程把服务器内存吃爆：
 
 ```python
 import asyncio
@@ -44,23 +71,31 @@ from google.antigravity import Agent, LocalAgentConfig, policy
 
 
 async def main() -> None:
+    # 1. 配置层：显式开启最小权限（先全拒，再单独放行只读工具）
     config = LocalAgentConfig(
         policies=[policy.deny_all(), policy.allow("view_file")],
     )
+    # 2. 生命周期层：进入上下文自动拉起 localharness，退出时无论报错与否都可靠清理
     async with Agent(config) as agent:
+        # 3. 多轮会话层：每次 chat() 拿到独立的 ChatResponse 流式游标
         response = await agent.chat(
             "Summarize README.md and highlight the main entry points."
         )
         print(await response.text())
+        # 同一个会话对象会记住上下文，你可以顺势追问而不必重新描述背景
+        follow_up = await agent.chat("Which module should a new contributor read first?")
+        print(await follow_up.text())
 
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
 
+**为什么强烈建议用 `async with` 而不是手动调 start/stop？** 因为在真实的批量任务或 Web 接口里，网络超时、用户取消请求、模型返回异常都是家常便饭。如果没放进异步上下文管理器里，某次异常提前 `return`，后台拉起的 `localharness` 进程和临时连接就会悄悄泄漏，跑一夜就能把宿主机端口与文件句柄耗光。
+
 ---
 
-## 三、声明式策略引擎（`google.antigravity.policy`）：默认拒绝才是真安全
+## 四、声明式策略引擎（`google.antigravity.policy`）：默认拒绝才是真安全
 
 对照公开文档 [Policies and sandboxing](https://antigravity.google/docs/sdk/policies)，SDK 的默认安全姿态非常强硬：
 
@@ -97,11 +132,26 @@ config = LocalAgentConfig(
 )
 ```
 
-因为**具体规则优先级高于服务器前缀规则**，所以 `analytics_db` 的其余查询工具照常放行，只有删表和清空表被精准拦下！更进一步，你可以给任意规则传 `when` 谓词（支持普通 `dict`、`pydantic.BaseModel` 强类型校验、或完整 `types.ToolCall` 三种签名）。
+因为**具体规则优先级高于服务器前缀规则**，所以 `analytics_db` 的其余查询工具照常放行，只有删表和清空表被精准拦下！
+
+更进一步，你可以把 `when` 条件谓词理解成“**门卫大爷手里的核对清单**”——光知道“允许进仓库”不够，还要核对“拿的货是不是危险品”。它支持普通 `dict`、`pydantic.BaseModel` 强类型校验或完整 `types.ToolCall` 三种签名：
+
+```python
+from google.antigravity import policy
+
+# 例：允许查文件，但只要路径触碰到 .env 或私钥目录就当场拦下并说明理由
+safe_read_policy = policy.deny(
+    "view_file",
+    when=lambda args: any(secret in str(args.get("path", "")) for secret in (".env", ".ssh")),
+    reason="Access to secrets or SSH keys is blocked by policy.",
+)
+```
+
+这样一来，哪怕模型因为仓库里的恶意注释被“忽悠”着去读 `.env`，你的 Python 策略门卫依然会在工具真正触碰磁盘前把它稳稳按住，并把一句清晰可读的拒绝理由递回给模型，引导它改走安全路径。
 
 ---
 
-## 四、`@workflows.define`（Beta）：用 AST 编译把 Python 函数变工作流
+## 五、`@workflows.define`（Beta）：用 AST 编译把 Python 函数变工作流
 
 对照 [SDK Workflows](https://antigravity.google/docs/sdk/workflows)，SDK 在 `google.antigravity.beta.workflows` 里玩出了一个极有创意的工程设计：
 
@@ -131,7 +181,7 @@ async def security_audit() -> None:
 
 ---
 
-## 五、可观测性、Token 算术与 OpenTelemetry
+## 六、可观测性、Token 算术与 OpenTelemetry
 
 在生产环境跑 Agent，最怕“账单爆炸却不知道哪个子代理烧光了 Token”。SDK 在 [Observability, evals, and errors](https://antigravity.google/docs/sdk/observability) 中给出了非常顺手的设计：
 
@@ -144,6 +194,14 @@ async def security_audit() -> None:
 3. **一行挂载 OpenTelemetry**：`pip install "google-antigravity[otel]"` 后把 `hooks=otel.get_otel_hooks(agent_name="ReleaseBot")` 传进配置，就会自动打出完整的父子 Span 树：
    - `antigravity.session` → `invoke_agent <name>` → `invoke_agent <subagent>` → `antigravity.step.<idx>` → `execute_tool <tool_name>`（同时提醒了 `v0.1.24` 当前版本里子代理 Span 尚未自动关闭等诚实限制，工程透明度满分）。
 
+### `observability` 实战心法：像查水电表一样查 Agent 账单
+
+很多团队上线智能体后的第一声尖叫都是“怎么一晚上烧了几百刀”。如果只打印一个总 Token 数，根本查不出元凶。把 SDK 的观测能力类比成家庭**分室分时电表**：
+
+- **看总表（`agent.conversation.total_usage`）**：先设预算告警线，判断整趟任务划不划算。
+- **看分表（`agent.conversation.trajectory_usages`）**：一眼抓出到底是主代理在反复绕弯，还是某一个子代理在死循环搜日志。
+- **看峰谷价（缓存 vs 思考 Token）**：如果每次 `response.usage_metadata` 里缓存命中数突然归零，通常是你在每轮请求里动态改了系统前缀或重排了工具顺序；如果 `thoughts_token_count` 暴涨，说明你可能给简单格式转换任务错配了高思考档位。
+
 ### 生产落地清单：把 SDK 塞进真实后端服务时别漏这 4 件事
 
 用 Python SDK 跑通 Demo 只需要 10 行代码，但要把一个智能体接进团队的 CI/CD 或线上内部服务，下面四条工程细节决定你会不会半夜被报警叫醒：
@@ -155,7 +213,7 @@ async def security_audit() -> None:
 
 ---
 
-## 六、公开文档锚点
+## 七、公开文档锚点
 
 - Python SDK 总览与三层架构：[Antigravity SDK overview](https://antigravity.google/docs/sdk/overview)
 - 开源仓库与官方示例：[google-antigravity/antigravity-sdk-python](https://github.com/google-antigravity/antigravity-sdk-python)
@@ -165,7 +223,7 @@ async def security_audit() -> None:
 
 ---
 
-## 七、常见问答（FAQ）
+## 八、常见问答（FAQ）
 
 **Q1：什么时候用 `google-antigravity` Python SDK，什么时候用 `agy -p` 无头命令行？**
 如果你只是在 CI 脚本里一次性跑一段自然语言任务，`agy -p` 零代码最快；如果你要往应用里嵌自定义 Python 工具、Pydantic 结构化输出、动态 `when` 策略函数、或 OpenTelemetry 链路追踪，选 Python SDK。
@@ -178,7 +236,7 @@ async def security_audit() -> None:
 
 ---
 
-## 八、直接抄作业检查单
+## 九、直接抄作业检查单
 
 - [ ] 给你的 Agent SDK 加上**启动安全闸**：写工具配空策略直接抛错，杜绝线上裸奔。
 - [ ] 把 `UsageMetadata` 做成支持加减乘求和的不可变值对象，并按 **`trajectory_id` 分账追踪每个子代理成本**。

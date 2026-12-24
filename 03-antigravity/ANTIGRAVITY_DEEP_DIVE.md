@@ -145,15 +145,21 @@
   - [六、公开文档锚点](#六公开文档锚点)
   - [七、常见问答（FAQ）](#七常见问答faq)
   - [八、直接抄作业检查单](#八直接抄作业检查单)
-- [第 8 章：开源 Python SDK 深度拆解 —— 把官方 Harness 嵌进你的应用、CI 与离线环境](#第-8-章开源-python-sdk-深度拆解-把官方-harness-嵌进你的应用ci-与离线环境)
-  - [一、生活类比：点外卖（托管 API） vs 把中央厨房搬进自家后院（Python SDK）](#一生活类比点外卖托管-api-vs-把中央厨房搬进自家后院python-sdk)
-  - [二、三层解耦架构：从 10 行上手到底层传输全透明](#二三层解耦架构从-10-行上手到底层传输全透明)
-  - [三、声明式策略引擎（`google.antigravity.policy`）：默认拒绝才是真安全](#三声明式策略引擎googleantigravitypolicy默认拒绝才是真安全)
-  - [四、`@workflows.define`（Beta）：用 AST 编译把 Python 函数变工作流](#四workflowsdefinebeta用-ast-编译把-python-函数变工作流)
-  - [五、可观测性、Token 算术与 OpenTelemetry](#五可观测性token-算术与-opentelemetry)
-  - [六、公开文档锚点](#六公开文档锚点)
-  - [七、常见问答（FAQ）](#七常见问答faq)
-  - [八、直接抄作业检查单](#八直接抄作业检查单)
+- [第 8 章：开源 Python SDK 与多端表层选型 —— 什么时候用 App / CLI / IDE / Mobile / SDK](#第-8-章开源-python-sdk-与多端表层选型-什么时候用-app-cli-ide-mobile-sdk)
+  - [一、先选对表层再动代码：六个真实工作场景帮你不选错](#一先选对表层再动代码六个真实工作场景帮你不选错)
+  - [二、生活类比：点外卖（托管 API） vs 把中央厨房搬进自家后院（Python SDK）](#二生活类比点外卖托管-api-vs-把中央厨房搬进自家后院python-sdk)
+  - [三、三层解耦架构：从 10 行上手到底层传输全透明](#三三层解耦架构从-10-行上手到底层传输全透明)
+- [1. 配置层：显式开启最小权限（先全拒，再单独放行只读工具）](#1-配置层显式开启最小权限先全拒再单独放行只读工具)
+- [2. 生命周期层：进入上下文自动拉起 localharness，退出时无论报错与否都可靠清理](#2-生命周期层进入上下文自动拉起-localharness退出时无论报错与否都可靠清理)
+- [3. 多轮会话层：每次 chat() 拿到独立的 ChatResponse 流式游标](#3-多轮会话层每次-chat-拿到独立的-chatresponse-流式游标)
+- [同一个会话对象会记住上下文，你可以顺势追问而不必重新描述背景](#同一个会话对象会记住上下文你可以顺势追问而不必重新描述背景)
+  - [四、声明式策略引擎（`google.antigravity.policy`）：默认拒绝才是真安全](#四声明式策略引擎googleantigravitypolicy默认拒绝才是真安全)
+- [例：允许查文件，但只要路径触碰到 .env 或私钥目录就当场拦下并说明理由](#例允许查文件但只要路径触碰到-env-或私钥目录就当场拦下并说明理由)
+  - [五、`@workflows.define`（Beta）：用 AST 编译把 Python 函数变工作流](#五workflowsdefinebeta用-ast-编译把-python-函数变工作流)
+  - [六、可观测性、Token 算术与 OpenTelemetry](#六可观测性token-算术与-opentelemetry)
+  - [七、公开文档锚点](#七公开文档锚点)
+  - [八、常见问答（FAQ）](#八常见问答faq)
+  - [九、直接抄作业检查单](#九直接抄作业检查单)
 - [第 9 章：四大架构横向对比与 10 条黄金设计模式 —— Antigravity vs Hermes vs Codex vs Pi](#第-9-章四大架构横向对比与-10-条黄金设计模式-antigravity-vs-hermes-vs-codex-vs-pi)
   - [一、生活类比：航空母舰、全能房车、装甲施工车与手摇咖啡机](#一生活类比航空母舰全能房车装甲施工车与手摇咖啡机)
   - [二、六个关键维度的深度工程权衡](#二六个关键维度的深度工程权衡)
@@ -167,10 +173,11 @@
   - [二、Stage 0 → Stage 6 逐模块实战走查](#二stage-0-stage-6-逐模块实战走查)
 - [Strict precedence: Deny > Ask > Allow](#strict-precedence-deny-ask-allow)
   - [三、13 项契约测试与官方公开不变量对照表](#三13-项契约测试与官方公开不变量对照表)
-  - [四、怎么把 `mini_antigravity/` 升级成你自己的真实项目？](#四怎么把-miniantigravity-升级成你自己的真实项目)
-  - [四、公开文档与代码锚点](#四公开文档与代码锚点)
-  - [五、常见问答（FAQ）](#五常见问答faq)
-  - [六、直接抄作业检查单](#六直接抄作业检查单)
+  - [四、3 道动手改造练习（带验收标准）](#四3-道动手改造练习带验收标准)
+  - [五、怎么把 `mini_antigravity/` 升级成你自己的真实项目？](#五怎么把-miniantigravity-升级成你自己的真实项目)
+  - [六、公开文档与代码锚点](#六公开文档与代码锚点)
+  - [七、常见问答（FAQ）](#七常见问答faq)
+  - [八、直接抄作业检查单](#八直接抄作业检查单)
 
 ---
 
@@ -1333,13 +1340,38 @@ Windows 版原生沙箱基于 AppContainer 进程安全环境，需要 **Windows
 
 ---
 
-# 第 8 章：开源 Python SDK 深度拆解 —— 把官方 Harness 嵌进你的应用、CI 与离线环境
+# 第 8 章：开源 Python SDK 与多端表层选型 —— 什么时候用 App / CLI / IDE / Mobile / SDK
 
-> **一句话心智模型**：**`google-antigravity` Python SDK 不是一个“把 HTTP API 包了一层的薄客户端”，而是直接把打包在 wheel 里的 Go `localharness` 运行时拉起来，通过三层解耦架构给你交出一套自带安全底线、策略引擎、AST 工作流与 OpenTelemetry 观测的可编程智能体内核。**
+> **一句话心智模型**：**`google-antigravity` Python SDK 不是一个“把 HTTP API 包了一层的薄客户端”，而是直接把打包在 wheel 里的 Go `localharness` 运行时拉起来，通过三层解耦架构给你交出一套自带安全底线、策略引擎、AST 工作流与 OpenTelemetry 观测的可编程智能体内核；而理解它和另外五大产品表层的边界，能让你每次都挑到最省事的干活姿势。**
 
 ---
 
-## 一、生活类比：点外卖（托管 API） vs 把中央厨房搬进自家后院（Python SDK）
+## 一、先选对表层再动代码：六个真实工作场景帮你不选错
+
+新手最容易问：“Antigravity 又是桌面 App，又是 `agy` 命令行，又是 7 款 IDE 插件，还有手机 App、网页端和 Python SDK，我到底该开哪个？”
+
+用生活里的厨房来打比方：
+- **Antigravity App（桌面端）**：像装修齐全的**主厨中岛厨房**——仪表盘、烤箱、备菜台一应俱全，适合需要同时照看几道大菜、盯着浏览器实测效果的重型开发。
+- **IDE 扩展（VS Code / JetBrains / Xcode 等）**：像嵌在你工位旁的**便携电磁炉**——你正在某个函数里排查类型报错，不想切换窗口，随手叫它改三行看内联 Diff 就完事。
+- **CLI（`agy` 与 `agy --hub`）**：像野外露营的**钛合金气炉**——轻巧零负担、能直接塞进 SSH 远程机和 tmux 会话；加上 `--hub` 还能在 `localhost:4400` 支起一张折叠网页餐桌。
+- **Mobile（手机 / iPad）**：像揣在口袋里的**对讲机与门禁卡**——你人已经在地铁或会议室，不用写代码，只要看看哪件事卡在 `Needs you`，点一下放行或接管登录墙。
+- **Web（`antigravity.google.com`）**：像免洗碗的**共享云端厨房**——临时借用一台没装开发环境的电脑，挂载 GitHub 仓库就能派 Remote Agents 干活。
+- **Python SDK（`google-antigravity`）**：像把**中央厨房的标准化灶具搬进自家后院**——你要把智能体接进公司内部工单、CI 流水线、自动化评测或断网内网系统，用 Python 代码精准控制每一道安全门、预算和监控埋点。
+
+| 你的真实工作场景 | 首选表层 | 为什么它最合适？ |
+| --- | --- | --- |
+| 周一早上同时推进重构、修 UI、跑浏览器验收 | **Antigravity App** | 原生三栏总览、内置浏览器、MCP Apps iframe 与 Sidecars 定时任务最齐全 |
+| 已经在 JetBrains / VS Code 断点调试，顺手补单测 | **IDE 扩展** | 直接复用当前标签页、光标选区与编译器报错，内联 `Accept / Reject` 零切屏 |
+| 登在远程 Linux / GPU 服务器里排查线上故障 | **CLI `agy` / `--hub`** | 键盘流零桌面依赖，`/btw` 侧问不打断执行，`--hub` 转发端口即享可视化审阅 |
+| 下班路上批准外网请求或接管卡住的登录验证 | **Mobile App** | `Needs you` 队列聚合待审批项，支持推送通知与 `Take control` 远程接管 |
+| 新手零安装体验或给非研发同事跑文档自动化 | **Web 端** | 打开浏览器挂仓库或 Drive 即可运行隔离云端任务与 Automations |
+| 把 AI 嵌进内部服务、PR 自动审查脚本或离线设备 | **Python SDK** | 可编写强类型 `response_schema`、`when` 策略函数、AST 工作流与 OTel 链路 |
+
+记住一个朴素的判断口诀：**一次性查代码用 IDE/CLI，多任务可视化指挥用 App，离座审批用 Mobile，把 Agent 变成公司代码里的一段可测服务，才上 Python SDK。**
+
+---
+
+## 二、生活类比：点外卖（托管 API） vs 把中央厨房搬进自家后院（Python SDK）
 
 如果你需要把智能体塞进公司内部系统，通常有两条路：
 - **纯云端托管 REST/gRPC API**：像点外卖，省心、免部署，但餐具和后厨动线全由平台定，没法直接读你内网受保护的代码库或挂接本地 Python 函数。
@@ -1349,7 +1381,7 @@ Windows 版原生沙箱基于 AppContainer 进程安全环境，需要 **Windows
 
 ---
 
-## 二、三层解耦架构：从 10 行上手到底层传输全透明
+## 三、三层解耦架构：从 10 行上手到底层传输全透明
 
 对照公开文档 [Antigravity SDK overview](https://antigravity.google/docs/sdk/overview) 与开源仓库 [antigravity-sdk-python](https://github.com/google-antigravity/antigravity-sdk-python)，SDK 严格划分为三层：
 
@@ -1371,7 +1403,9 @@ Layer 3: Connection          ConnectionStrategy <-> localharness (Go binary)
 - **Layer 2（`Conversation`）**：有状态会话引擎。管理 `ChatResponse` 独立流式游标、`Step` 执行轨迹、`ToolCall` / `ToolResult`、Token 统计、上下文压缩事件以及 `HookRunner` / `ToolRunner` / `TriggerRunner`。
 - **Layer 3（`Connection`）**：传输与后端适配层。通过本地 WebSocket（JSON 序列化 protobuf）与 Go `localharness` 通讯。三种配置子类共享同一个 `Agent` 类：`LocalAgentConfig`（Gemini / Vertex）、`LiteRTAgentConfig`（端侧离线 Gemma 4）与 `LocalOpenAIAgentConfig`（OpenAI 兼容本地服务）。
 
-### 最小安全可运行范例（Least-Privilege）
+### 最小安全可运行范例（Least-Privilege）与 `lifecycle` 生命周期拆解
+
+你可以把 `async with Agent(config) as agent:` 理解成“**租一辆自带安全检查员的工程车**”——发车前检查油量与门禁（校验 `policies` 和工作区），收车时自动熄火、关 WebSocket、回收 Go `localharness` 子进程，绝不留僵尸进程把服务器内存吃爆：
 
 ```python
 import asyncio
@@ -1379,23 +1413,31 @@ from google.antigravity import Agent, LocalAgentConfig, policy
 
 
 async def main() -> None:
+    # 1. 配置层：显式开启最小权限（先全拒，再单独放行只读工具）
     config = LocalAgentConfig(
         policies=[policy.deny_all(), policy.allow("view_file")],
     )
+    # 2. 生命周期层：进入上下文自动拉起 localharness，退出时无论报错与否都可靠清理
     async with Agent(config) as agent:
+        # 3. 多轮会话层：每次 chat() 拿到独立的 ChatResponse 流式游标
         response = await agent.chat(
             "Summarize README.md and highlight the main entry points."
         )
         print(await response.text())
+        # 同一个会话对象会记住上下文，你可以顺势追问而不必重新描述背景
+        follow_up = await agent.chat("Which module should a new contributor read first?")
+        print(await follow_up.text())
 
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
 
+**为什么强烈建议用 `async with` 而不是手动调 start/stop？** 因为在真实的批量任务或 Web 接口里，网络超时、用户取消请求、模型返回异常都是家常便饭。如果没放进异步上下文管理器里，某次异常提前 `return`，后台拉起的 `localharness` 进程和临时连接就会悄悄泄漏，跑一夜就能把宿主机端口与文件句柄耗光。
+
 ---
 
-## 三、声明式策略引擎（`google.antigravity.policy`）：默认拒绝才是真安全
+## 四、声明式策略引擎（`google.antigravity.policy`）：默认拒绝才是真安全
 
 对照公开文档 [Policies and sandboxing](https://antigravity.google/docs/sdk/policies)，SDK 的默认安全姿态非常强硬：
 
@@ -1432,11 +1474,26 @@ config = LocalAgentConfig(
 )
 ```
 
-因为**具体规则优先级高于服务器前缀规则**，所以 `analytics_db` 的其余查询工具照常放行，只有删表和清空表被精准拦下！更进一步，你可以给任意规则传 `when` 谓词（支持普通 `dict`、`pydantic.BaseModel` 强类型校验、或完整 `types.ToolCall` 三种签名）。
+因为**具体规则优先级高于服务器前缀规则**，所以 `analytics_db` 的其余查询工具照常放行，只有删表和清空表被精准拦下！
+
+更进一步，你可以把 `when` 条件谓词理解成“**门卫大爷手里的核对清单**”——光知道“允许进仓库”不够，还要核对“拿的货是不是危险品”。它支持普通 `dict`、`pydantic.BaseModel` 强类型校验或完整 `types.ToolCall` 三种签名：
+
+```python
+from google.antigravity import policy
+
+# 例：允许查文件，但只要路径触碰到 .env 或私钥目录就当场拦下并说明理由
+safe_read_policy = policy.deny(
+    "view_file",
+    when=lambda args: any(secret in str(args.get("path", "")) for secret in (".env", ".ssh")),
+    reason="Access to secrets or SSH keys is blocked by policy.",
+)
+```
+
+这样一来，哪怕模型因为仓库里的恶意注释被“忽悠”着去读 `.env`，你的 Python 策略门卫依然会在工具真正触碰磁盘前把它稳稳按住，并把一句清晰可读的拒绝理由递回给模型，引导它改走安全路径。
 
 ---
 
-## 四、`@workflows.define`（Beta）：用 AST 编译把 Python 函数变工作流
+## 五、`@workflows.define`（Beta）：用 AST 编译把 Python 函数变工作流
 
 对照 [SDK Workflows](https://antigravity.google/docs/sdk/workflows)，SDK 在 `google.antigravity.beta.workflows` 里玩出了一个极有创意的工程设计：
 
@@ -1466,7 +1523,7 @@ async def security_audit() -> None:
 
 ---
 
-## 五、可观测性、Token 算术与 OpenTelemetry
+## 六、可观测性、Token 算术与 OpenTelemetry
 
 在生产环境跑 Agent，最怕“账单爆炸却不知道哪个子代理烧光了 Token”。SDK 在 [Observability, evals, and errors](https://antigravity.google/docs/sdk/observability) 中给出了非常顺手的设计：
 
@@ -1479,6 +1536,14 @@ async def security_audit() -> None:
 3. **一行挂载 OpenTelemetry**：`pip install "google-antigravity[otel]"` 后把 `hooks=otel.get_otel_hooks(agent_name="ReleaseBot")` 传进配置，就会自动打出完整的父子 Span 树：
    - `antigravity.session` → `invoke_agent <name>` → `invoke_agent <subagent>` → `antigravity.step.<idx>` → `execute_tool <tool_name>`（同时提醒了 `v0.1.24` 当前版本里子代理 Span 尚未自动关闭等诚实限制，工程透明度满分）。
 
+### `observability` 实战心法：像查水电表一样查 Agent 账单
+
+很多团队上线智能体后的第一声尖叫都是“怎么一晚上烧了几百刀”。如果只打印一个总 Token 数，根本查不出元凶。把 SDK 的观测能力类比成家庭**分室分时电表**：
+
+- **看总表（`agent.conversation.total_usage`）**：先设预算告警线，判断整趟任务划不划算。
+- **看分表（`agent.conversation.trajectory_usages`）**：一眼抓出到底是主代理在反复绕弯，还是某一个子代理在死循环搜日志。
+- **看峰谷价（缓存 vs 思考 Token）**：如果每次 `response.usage_metadata` 里缓存命中数突然归零，通常是你在每轮请求里动态改了系统前缀或重排了工具顺序；如果 `thoughts_token_count` 暴涨，说明你可能给简单格式转换任务错配了高思考档位。
+
 ### 生产落地清单：把 SDK 塞进真实后端服务时别漏这 4 件事
 
 用 Python SDK 跑通 Demo 只需要 10 行代码，但要把一个智能体接进团队的 CI/CD 或线上内部服务，下面四条工程细节决定你会不会半夜被报警叫醒：
@@ -1490,7 +1555,7 @@ async def security_audit() -> None:
 
 ---
 
-## 六、公开文档锚点
+## 七、公开文档锚点
 
 - Python SDK 总览与三层架构：[Antigravity SDK overview](https://antigravity.google/docs/sdk/overview)
 - 开源仓库与官方示例：[google-antigravity/antigravity-sdk-python](https://github.com/google-antigravity/antigravity-sdk-python)
@@ -1500,7 +1565,7 @@ async def security_audit() -> None:
 
 ---
 
-## 七、常见问答（FAQ）
+## 八、常见问答（FAQ）
 
 **Q1：什么时候用 `google-antigravity` Python SDK，什么时候用 `agy -p` 无头命令行？**
 如果你只是在 CI 脚本里一次性跑一段自然语言任务，`agy -p` 零代码最快；如果你要往应用里嵌自定义 Python 工具、Pydantic 结构化输出、动态 `when` 策略函数、或 OpenTelemetry 链路追踪，选 Python SDK。
@@ -1513,7 +1578,7 @@ async def security_audit() -> None:
 
 ---
 
-## 八、直接抄作业检查单
+## 九、直接抄作业检查单
 
 - [ ] 给你的 Agent SDK 加上**启动安全闸**：写工具配空策略直接抛错，杜绝线上裸奔。
 - [ ] 把 `UsageMetadata` 做成支持加减乘求和的不可变值对象，并按 **`trajectory_id` 分账追踪每个子代理成本**。
@@ -1524,7 +1589,7 @@ async def security_audit() -> None:
 
 # 第 9 章：四大架构横向对比与 10 条黄金设计模式 —— Antigravity vs Hermes vs Codex vs Pi
 
-> **一句话心智模型**：**没有“通吃一切场景”的唯一银弹——四套顶级 Agent Harness 各自盯死了一个最痛的核心矛盾：Google Antigravity 解决“平台化多端透明协作”，Hermes Agent 解决“全天候自进化与缓存保鲜”，OpenAI Codex 解决“强沙箱工程化编码”，Pi 解决“极简克制与绝对掌控”。**
+> **一句话心智模型**：**没有“通吃一切场景”的唯一银弹——四套顶级 Agent Harness 各自盯死了一个最痛的核心矛盾：Google Antigravity 解决“平台化多端透明协作”，Hermes Agent（`v1.0.6`）解决“43 阶段管线、自进化与缓存保鲜”，OpenAI Codex（`968b740`）解决“Rust 本地优先强沙箱与多代理总线”，Pi（`v1.8.0`）解决“TypeScript monorepo 极简克制与绝对掌控”。**
 
 ---
 
@@ -1533,9 +1598,9 @@ async def security_audit() -> None:
 把四套系统放在一起评“谁最强”，其实就像问“航母和摩托车谁更好”一样没意义。真正懂行的架构师会问：**它们各自把工程预算砸在了哪条刀刃上？**
 
 - **Google Antigravity**：像一座配备指挥大厅、无人机甲板、手机遥控终端和门禁安检的**现代化多端协作平台**——它默认假设你要同时指挥多个任务、需要给人类看计划与验收单、还要把插件/浏览器/权限管得井井有条。
-- **Hermes Agent**：像一辆带太阳能板、大容量记忆仓库、能自己总结路书、还能同时接 21 个对讲机频道的**长续航通用自进化房车**——它在 Prompt Cache 保鲜、双层压缩、闭环自学习 Skills 和多消息平台网关上卷到了极致。
-- **OpenAI Codex**：像一台封闭式、默认断网、专攻精准焊接与测试验收的**装甲工程施工车**——每一行改动走确定性 Patch 与严格沙箱容器，极擅长高强度异步编码任务。
-- **Pi**：像一台没有任何多余按钮、拆开就能看清每一个齿轮的**极简手摇磨豆机**——刻意压低内置工具与提示词复杂度，把全部扩展权交还给开发者自己。
+- **Hermes Agent（`04033c29c63` / `v1.0.6`）**：像一辆带太阳能板、大容量记忆仓库、能自己总结路书、还能同时接 21 个对讲机频道的**长续航通用自进化房车**——它在 `43` 个 `turn_*.py` 回合阶段、`37` 个 Provider 插件、Prompt Cache 保鲜、SQLite WAL（Schema v35）+ FTS5、闭环自学习 `SKILL.md` 与 `7` 种内置终端后端（含 `device`）上卷到了极致。
+- **OpenAI Codex（`openai/codex` HEAD `968b740`）**：像一台由 **Rust 177 crates** 精密锻造的**本地优先装甲工程施工车**——每一行改动走确定性 `apply-patch` V4A，命令锁在 Linux `bwrap + seccomp`（Landlock 为 legacy）、macOS Seatbelt `(deny default)` 与 Windows ACL 原生沙箱里，同时内置本地 `agent-message-board` 多代理总线、`guardian-v2/v3` 审查与 V8 `code-mode`。
+- **Pi（`v1.8.0`）**：像一台没有任何多余按钮、拆开就能看清每一个齿轮的**极简手摇磨豆机**——基于精炼的 TypeScript monorepo 构建，用 JSONL 树状会话、QuickJS/WASM `pi-codemode` 和 `pi-durable` 刻意压低内置复杂度，把全部扩展权交还给开发者自己。
 
 ![四大 Agent 架构横向对比](assets/diagrams/14-four-way-comparison.png)
 
@@ -1545,27 +1610,27 @@ async def security_audit() -> None:
 
 ### 1. 推理与模型调度策略
 - **Antigravity**：主推 **Orchestrator 单 Turn 双模型协作**（Neon/Carbon 负责规划与遇阻救火，Helium/Hydrogen 吞掉高速执行步骤），兼顾智商、速度与配额。
-- **Hermes**：支持 37 个 Provider 插件，将 **Prompt Caching 前缀稳定性** 视为“神圣铁律”，宁可延后修改也要守住高缓存命中率。
-- **Codex**：围绕高推理编码模型构建简洁主循环与多档 reasoning effort 控制。
-- **Pi**：完全不绑定特定厂商，保持透明直连循环，让开发者亲自决定何时换模型、何时压上下文。
+- **Hermes（`v1.0.6`）**：围绕 **`43` 个 `turn_*.py` 阶段**组织清晰回合管线，支持 **`37` 个 Provider 插件**，将 **Prompt Caching 前缀稳定性**视为“神圣铁律”，宁可延后修改也要守住高缓存命中率。
+- **Codex（`968b740`）**：基于 **Rust 177 crates** 围绕高推理编码模型构建本地引擎与多档 reasoning effort 控制，并结合 **`guardian-v2/v3`** 审查与 **V8 `code-mode`** 提升执行安全与编程化工具调用能力。
+- **Pi（`v1.8.0`）**：在轻量 **TypeScript monorepo** 内保持透明直连循环，完全不绑定特定厂商，并通过 **QuickJS/WASM `pi-codemode`** 把复杂控制流留给按需代码扩展。
 
 ### 2. 人机协作与透明度设计
 - **Antigravity** 把 UX 做到了目前行业最完整的高度：**`implementation_plan.md` 阻断门 + 行内划词评论打包 Chip + `walkthrough.md` 验收报告 + 内置浏览器实时光标 + MCP Apps 交互 UI + 手机 Needs you 队列**。
-- **Hermes** 强在**多平台异步触达**（21 个消息网关适配 + 多 Profile 隔离），人在 Telegram/Slack 里就能指挥长程任务。
-- **Codex** 强在**异步任务卡与标准 Git Diff / PR 审查流**，天然契合经典代码评审心智。
-- **Pi** 选择**零界面噪音的纯净终端流**，最受喜欢完全掌控每一条工具调用的硬核极客偏爱。
+- **Hermes** 强在**多平台异步触达**（**`21` 个平台网关适配器** + 多 Profile 隔离），人在 Telegram/Slack 里就能指挥长程任务并接收 `Curator` 记忆策展反馈。
+- **Codex** 强在**终端 TUI / 桌面协作流、标准 Git Diff / PR 审查与确定性 `apply-patch` V4A 补丁**，天然契合高强度工程代码评审心智。
+- **Pi** 选择**零界面噪音的纯净终端流**，最受喜欢完全掌控每一条工具调用与分支会话的硬核极客偏爱。
 
 ### 3. 记忆、规范与扩展体系
 - **Antigravity**：重工程秩序——**5 层发现 + `realpath` 去重 + 双独立 20K 预算池 + Rules/Skills/Plugins/Hooks/Sidecars 五大原语**，适合中大型团队和企业级治理。
-- **Hermes**：重长期自进化——**SQLite WAL + FTS5 全文检索 + `MEMORY.md` + Curator 自动策展与自学习 Skills 闭环**，越用越懂你。
-- **Codex**：重轻量约定——以分层 `AGENTS.md` 为主轴，贴合仓库自身脚本与容器环境。
-- **Pi**：重克制组合——极简文件系统指令与小巧插件，坚决反对“把一切塞进核心二进制”。
+- **Hermes**：重长期自进化——**SQLite WAL（Schema v35）+ FTS5 全文检索 + `MEMORY.md` / `USER.md` / `SKILL.md` + `Curator` 自动策展闭环**，越用越懂你。
+- **Codex**：重轻量约定与工程闭环——以分层 `AGENTS.md` 指令链、本地持久化状态与仓库脚本环境为主轴。
+- **Pi**：重克制组合——基于 **JSONL tree sessions（树状分支会话）**与 **`pi-durable`** 持久化扩展，坚决反对“把一切塞进核心二进制”。
 
 ### 4. 多智能体编排与安全隔离
 - **Antigravity** 提供了最细腻的编排阶梯：`Single → Orchestrator → Subagents(深≤10) → /run-workflow → /swarm → /boost → /teamwork`；安全层则用 **Workspace Trust + 原生 OS 沙箱 + `Deny > Ask > Allow` 编译入沙箱 + Trusted CLIs** 织出严密防线。
-- **Hermes** 提供多 Profile 隔离网关与 6 大终端沙箱后端，主打个人助理与多角色长期常驻。
-- **Codex** 主打每任务独立容器化、默认断网沙箱与强确定性执行。
-- **Pi** 默认单线程透明执行，把隔离交给开发者外部的 Docker/容器环境。
+- **Hermes** 提供多 Profile 隔离网关与 **`7` 种内置终端后端（含 `device`）**，覆盖本地与远端执行场景，主打全天候个人助理与多角色长期常驻。
+- **Codex** 在本地内置 **`agent-message-board` 多代理总线**协同多个智能体，并依靠 **Linux `bwrap + seccomp`（Landlock 为 legacy）/ macOS Seatbelt `(deny default)` / Windows ACL** 三端原生沙箱与 **`guardian-v2/v3`** 审查护航。
+- **Pi** 默认单线程透明执行，把隔离交给开发者外部的容器或受限环境，把核心保持得纤细可读。
 
 ---
 
@@ -1593,9 +1658,9 @@ async def security_audit() -> None:
 | 你的真实目标 | 最值得重点借鉴的架构 |
 | --- | --- |
 | 打造面向全公司研发/产品的多端协作平台 | **Antigravity**（Artifacts + 双模型 + 5 层定制 + 权限编译沙箱） |
-| 打造个人 7×24 常驻数字分身与跨聊天工具助手 | **Hermes Agent**（Prompt Cache 保鲜 + 记忆策展 + 21 平台网关） |
-| 打造自动化修 PR、跑 CI 任务的容器化编码 Worker | **OpenAI Codex**（精简主循环 + 强断网沙箱 + 高确定性补丁） |
-| 打造教学内核、研究原型或高可控终端黑客工具 | **Pi**（极简核心 + 显式工具 + 零隐藏魔法） |
+| 打造个人 7×24 常驻数字分身与跨聊天工具助手 | **Hermes Agent（`v1.0.6`）**（43 阶段管线 + Schema v35 记忆策展 + 7 种终端后端 + 21 平台网关） |
+| 打造高性能本地优先工程编码内核与多代理工作站 | **OpenAI Codex（`968b740`）**（Rust 177 crates + `bwrap+seccomp`/Seatbelt/ACL + `agent-message-board` + `apply-patch` V4A） |
+| 打造教学内核、研究原型或高可控终端黑客工具 | **Pi（`v1.8.0`）**（TypeScript monorepo + JSONL tree sessions + QuickJS/WASM `pi-codemode` + `pi-durable`） |
 
 ### 给自研团队的“分阶段演进建议”：别第一天就抄全套
 
@@ -1665,11 +1730,15 @@ async def security_audit() -> None:
 - `mini_antigravity/`：`__init__.py`、`artifacts.py`、`customizations.py`、`hooks_policy.py`、`orchestrator.py`、`workflow.py`、`cli.py`
 - `tests/`：`test_mini_antigravity.py`（13 项纯 `unittest` 行为契约测试）
 
-只使用 Python 标准库（`dataclasses`、`pathlib`、`re`、`json`、`fnmatch`、`concurrent.futures`、`tempfile`、`unittest`），同时兼容 Python 3.9+ 到 3.13+。
+只使用 Python 标准库（`dataclasses`、`pathlib`、`re`、`json`、`fnmatch`、`concurrent.futures`、`tempfile`、`unittest`），全包共 **1,307 行纯净可读代码**（`wc -l mini_antigravity/*.py`），同时兼容 Python 3.9+ 到 3.13+。
+
+> **为什么死守“零第三方依赖”？** 很多教学项目一上来就要你建虚拟环境、装十几个 SDK、填 API Key、碰上版本冲突直接卡死在第一步。我们先把网络和模型厂商噪音彻底剥离，让你用系统自带的 `python3` 在 0.02 秒内看到每一个架构不变量的真实行为。
 
 ---
 
 ### Stage 1：Artifacts 透明协作层（`artifacts.py`）
+**没有这一层会怎么翻车？** 想象你请装修队改水电，工人一声不吭直接砸墙，三天后甩你一句“改好了”。你既不知道他原本打算动哪面墙，也没法验收是不是真按标准做的。`ArtifactStore` 就是那张贴在墙上的**施工图纸 + 进度勾销板 + 竣工验收单**。
+
 **核心不变量**：施工前计划必须过审批门（未批准直接抛 `FeedbackGateError`）；任务推进时实时同步 `implementation_plan.md` 里的复选框状态（`[ ]` / `[/]` / `[x]` / `[!]`）；收尾生成唯一的 `walkthrough.md`。
 
 ```python
@@ -1692,6 +1761,8 @@ class ArtifactStore:
 ---
 
 ### Stage 2：5 层发现与渐进披露（`customizations.py`）
+**没有这一层会怎么翻车？** 团队越做越大，仓库根目录、`~/.config`、个人笔记、符号链接目录里到处散落着规矩和 SOP。要是全一股脑塞进系统提示词，轻则同一条规则被加载两遍白烧钱，重则上万字的手册直接挤爆上下文窗口，让模型“看了后面忘了前面”。
+
 **核心不变量**：
 1. 按优先级 `repo_personal (1) < workspace (2) < user_config (3) < user_agents (4) < builtin (5)` 扫描，数字越小越优先。
 2. 从工作区目录逐级向上回溯直到 `.git` 或 `.jj`，绝不越界也不下钻子目录。
@@ -1714,6 +1785,8 @@ loaded_skill_bodies = {
 ---
 
 ### Stage 3：Hooks 拦截与权限引擎（`hooks_policy.py`）
+**没有这一层会怎么翻车？** 光在 Prompt 里苦口婆心写“请千万不要读取 `.env`，千万不要删库”，就像在银行金库门口只贴一张“请自觉遵守”的 A4 纸——模型一旦被网页注释或错误日志带偏，一句道歉都挽回不了事故。必须靠确定性 Python 代码把安检门焊死在工具调用前。
+
 **核心不变量**：
 - `HookRegistry` 用正则 `matcher` 匹配工具名，在工具调用前执行 `PreToolUse`（任一返回 `allowed=False` 立刻阻断），调用后执行 `PostToolUse` 并落审计日志。
 - `PermissionEngine` 解析 `action(target)` 表达，严格执行 **`Deny > Ask > Allow`** 裁决，并实现两条隐含铁律：
@@ -1731,6 +1804,8 @@ for level in ("deny", "ask", "allow"):
 ---
 
 ### Stage 4：双模型 Orchestrator 状态机（`orchestrator.py`）
+**没有这一层会怎么翻车？** 单靠一个慢吞吞的旗舰模型逐行跑 `grep`、跑测试、修小拼写，又贵又卡；反过来全交给快模型，遇到接口设计变更或连错两次就会在同一条死胡同里原地打转。双模型状态机把“定战略和遇阻救火”交给 Planner，把“按步骤施工”交给 Executor，两者各干最擅长的活。
+
 **核心不变量**：Planner 负责首轮规划与异常重规划，Executor 按步骤依次经过 **Permission Gate → PreToolUse Hook → Tool Execute → PostToolUse Audit**。只要命中以下任意一种摩擦，立刻通过统一的 `_apply_replan()` 交回 Planner 修订计划并同步更新 `implementation_plan.md` 清单：
 1. 权限策略拒绝或需要询问（`pol.decision != "allow"`）
 2. `PreToolUse` Hook 拦截（`not pre.allowed`）
@@ -1744,6 +1819,8 @@ for level in ("deny", "ask", "allow"):
 ---
 
 ### Stage 5：并发 Workflows、隔离子代理与 Swarm 看板（`workflow.py`）
+**没有这一层会怎么翻车？** 如果要并行审查 20 个文件，把 20 次读盘日志全堆进同一个主对话，很快就会上下文串扰、注意力坍塌；如果几个不同角色靠私聊传话，谁漏看了一条消息就会各自写出一套互相冲突的代码。`parallel()` 负责保序扇出，`SubagentRunner` 负责隔离上下文，`SwarmBoard` 负责用公共看板与 `@提及` 有序协作。
+
 **核心不变量**：
 - `parallel(items, fn)`：用 `ThreadPoolExecutor` 并发扇出，严格按原始 `items` 顺序返回结果。
 - `pipeline(items, fn)`：顺序逐阶段执行。
@@ -1818,7 +1895,37 @@ OK
 | `test_12` | `SwarmBoard` 通过 `@提及` 自动唤醒 `waiting` 成员，屏蔽 `killed` 成员 | `workflow.py` |
 | `test_13` | `cli.py --demo` 零依赖零密钥端到端串通全部六大模块并产出竣工报告 | `cli.py` |
 
-## 四、怎么把 `mini_antigravity/` 升级成你自己的真实项目？
+## 四、3 道动手改造练习（带验收标准）
+
+读完代码不算真学会，试着自己动手改三处小功能。每一道练习都遵循经典的**“先写一个失败测试 → 再补实现变绿”**节奏：
+
+### 练习 1：给 `customizations.py` 增加 `exclude` 技能黑名单
+- **改造目标**：假设团队仓库里有 5 个共享技能，但某位同学本地想临时屏蔽某个过期技能（比如 `legacy-deploy`）。请给 `DiscoveryEngine.discover()` 新增可选参数 `exclude_skills: Optional[Iterable[str]] = None`，命中黑名单的技能既不进入 `skill_index`，也不能被 `activated_skills` 载入正文。
+- **起点提示**：打开 `mini_antigravity/customizations.py`，在完成 5 层优先级覆盖去重之后、生成 `skill_index` 之前过滤即可。
+- **验收标准**：
+  1. 在 `tests/test_mini_antigravity.py` 新增 `test_14_exclude_skills_filters_index_and_body`。
+  2. 断言 `legacy-deploy` 不在 `ctx["skill_index"]` 中，且即使传入 `activated_skills=["legacy-deploy"]`，它也不出现在 `ctx["loaded_skill_bodies"]` 中。
+  3. 原有 13 项测试全部保持 `OK`。
+
+### 练习 2：给 `PermissionEngine` 增加 `read_url` 域名通配匹配与 `deny` 优先级测试
+- **改造目标**：目前策略引擎主要验证了 `read_file` / `write_file` 的隐含读写规则。请扩展一段 URL 策略检查场景：放行 `read_url(https://docs.example.com/*)`，同时拒绝 `read_url(https://docs.example.com/internal/*)`，验证 `Deny > Allow` 在网络规则上同样稳如磐石。
+- **起点提示**：检查 `mini_antigravity/hooks_policy.py` 中的 `fnmatch` 匹配逻辑，确认带通配符的 URL 路径是否能正确命中多条规则并按 `deny → ask → allow` 排序裁决。
+- **验收标准**：
+  1. 新增 `test_15_url_wildcard_deny_overrides_allow`。
+  2. 断言访问 `https://docs.example.com/api` 返回 `allow`，访问 `https://docs.example.com/internal/keys` 返回 `deny` 且 `matched_rule.decision == "deny"`。
+  3. 明确验证即便把 `allow` 规则写在 `deny` 规则**后面**，裁决结果依然是 `deny`。
+
+### 练习 3：给 `SwarmBoard` 增加 `wake_count` 唤醒计数与闲置统计
+- **改造目标**：为了直观验证 Swarm 模式下“无事休眠不烧 Token，被 `@mention` 才按需唤醒”，请给 `SwarmBoard` 成员记录 `wake_count: int = 0` 字段：每当成员从 `waiting` 状态被自动唤醒为 `active` 时自增 1；已经处于 `active` 或已被 `killed` 的成员绝不重复计数。
+- **起点提示**：打开 `mini_antigravity/workflow.py`，在 `SwarmBoard.post()` 投递消息并切换成员状态的那几行加上计数与只读查询方法 `stats()`。
+- **验收标准**：
+  1. 新增 `test_16_swarm_board_tracks_wake_count_without_double_counting`。
+  2. 断言对 `waiting` 状态的 `@verifier` 连续发两条消息后，它的 `wake_count` 为 `1`（因为第二条消息到来时它已经是 `active`）；若手动把它重置回 `waiting` 再发一条，`wake_count` 变成 `2`。
+  3. 对 `killed` 状态的成员发 `@dead_agent`，断言其收件箱仍为空且 `wake_count == 0`。
+
+---
+
+## 五、怎么把 `mini_antigravity/` 升级成你自己的真实项目？
 
 有了这套经过测试焊死的骨架，只需做 4 处替换就能接入生产模型与真实工具：
 1. **接真实模型**：把 `planner` 和 `executor` 回调函数换成 Gemini / OpenAI / Anthropic API 调用（支持结构化 JSON 输出校验 `Plan`）。
@@ -1828,7 +1935,7 @@ OK
 
 ---
 
-## 四、公开文档与代码锚点
+## 六、公开文档与代码锚点
 
 - `Mini-Antigravity` 源码目录：[03-antigravity/mini_antigravity](https://github.com/lihan0421/agent-architecture-lab/tree/main/03-antigravity/mini_antigravity)
 - 13 项行为契约测试：[test_mini_antigravity.py](https://github.com/lihan0421/agent-architecture-lab/blob/main/03-antigravity/tests/test_mini_antigravity.py)
@@ -1836,7 +1943,7 @@ OK
 
 ---
 
-## 五、常见问答（FAQ）
+## 七、常见问答（FAQ）
 
 **Q1：为什么 `mini_antigravity` 不直接接大模型 API？**
 为了让任何人 `git clone` 下来零配置、零花费、零网络依赖，0.02 秒内就能跑通并验证全部核心架构不变量。确定性契约测试远比“每次花几分钱看模型随机输出”更适合学习架构本质。
@@ -1849,7 +1956,7 @@ OK
 
 ---
 
-## 六、直接抄作业检查单
+## 八、直接抄作业检查单
 
 - [ ] 跑通 `python3 -m unittest discover -s tests -v`，确认 13/13 全部绿色。
 - [ ] 跑通 `python3 -m mini_antigravity.cli --demo`，对照第 1～9 章的图解逐行验证输出。

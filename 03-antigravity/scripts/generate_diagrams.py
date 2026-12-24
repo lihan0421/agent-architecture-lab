@@ -945,7 +945,7 @@ def d11_dynamic_workflows() -> str:
             <span>➔</span>
             <div style="flex:1;background:#EFF6FF;border:1px solid #93C5FD;border-radius:7px;padding:6px;text-align:center;font-size:10.5px;"><strong>Stage 3</strong><br>复审归档</div>
           </div>
-          <div class="card-b mt8">逐项顺序执行；同一多轮 Agent 实例（<code>a = agent(...)</code>）可在多阶段间保留审查记忆。</div>
+          <div class="card-b mt8">逐项顺序执行；同一多轮 Agent 实例（<code>a = agent(...)</code>）跨阶段保留记忆。</div>
         </div>
       </div>
 
@@ -959,7 +959,7 @@ def d11_dynamic_workflows() -> str:
         </div>
         <div class="card b-green mt10">
           <div class="card-h">可复用脚本资产</div>
-          <div class="card-b">将验证好的脚本存为项目内 <code>scripts/review.py</code>，下次直接 <code>/run-workflow Run scripts/review.py</code> 复用。</div>
+          <div class="card-b">将验证好的脚本存为项目内 <code>scripts/review.py</code>，下次用 <code>/run-workflow</code> 直接复用。</div>
         </div>
       </div>
     </div>
@@ -1124,55 +1124,55 @@ def d14_four_way() -> str:
       <table class="dtbl">
         <thead>
           <tr>
-            <th style="width:155px;">对比维度</th>
+            <th style="width:138px;">对比维度</th>
             <th style="background:#4C1D95;">🪐 Google Antigravity</th>
-            <th style="background:#1E3A8A;">☤ Hermes Agent</th>
-            <th style="background:#0F766E;">◈ OpenAI Codex</th>
-            <th style="background:#334155;">π Pi (Minimalist)</th>
+            <th style="background:#1E3A8A;">☤ Hermes Agent · v1.0.6</th>
+            <th style="background:#0F766E;">◈ OpenAI Codex · 968b740</th>
+            <th style="background:#334155;">π Pi · v1.8.0</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td><strong>核心定位</strong></td>
-            <td>多端 Agent-First 协作平台（App/Mobile/Web/CLI/IDE/SDK）</td>
-            <td>全天候通用自进化 Agent + 21 平台消息网关</td>
-            <td>云端/终端工程级编码 Agent（强沙箱与 Patch 闭环）</td>
-            <td>极简可扩展终端编码内核（极少内置工具与 Prompt）</td>
+            <td>多端 Agent-First 协作平台（App / Mobile / Web / CLI / IDE / SDK）</td>
+            <td>全天候自进化 Agent · <code>43</code> 个 <code>turn_*.py</code> 阶段 + <strong>21</strong> 个平台网关</td>
+            <td><strong>Rust 177 crates</strong> 本地优先工程编码内核（强沙箱与 Patch 闭环）</td>
+            <td>极简可扩展 <strong>TypeScript monorepo</strong> 编码内核（克制内置工具与 Prompt）</td>
           </tr>
           <tr>
-            <td><strong>推理与模型策略</strong></td>
-            <td><strong>Orchestrator 双模型</strong>（Neon/Carbon 规划 + Helium/Hydrogen 执行）</td>
-            <td>37 个 Provider 插件，强保 <strong>Prompt Caching 前缀稳定</strong></td>
-            <td>专用推理编码模型（o-series / codex 系列）+ 多档 reasoning effort</td>
-            <td>高度自由接入任意 Provider，强调轻量透明的循环控制</td>
+            <td><strong>推理与循环策略</strong></td>
+            <td><strong>Orchestrator 双模型</strong>（Neon/Carbon 规划 + Helium/Hydrogen 快执）</td>
+            <td><strong>37 个 Provider 插件</strong> + 强保 Prompt Caching 前缀稳定</td>
+            <td>多档 reasoning effort + <strong><code>guardian-v2/v3</code></strong> 审查 + V8 <code>code-mode</code></td>
+            <td>透明直连多厂商循环 + <strong>QuickJS/WASM</strong> <code>pi-codemode</code> 扩展</td>
           </tr>
           <tr>
             <td><strong>人机协作界面</strong></td>
             <td><strong>Artifacts 交付层</strong>（Plan 门禁、Diff、Walkthrough、内置浏览器、MCP Apps）</td>
-            <td>对话流 + Curator 记忆策展 + 多平台网关消息路由</td>
-            <td>终端 TUI / Cloud 异步任务卡 + PR/Diff 审查流</td>
-            <td>纯粹终端流式输出，最小化抽象与界面噪音</td>
+            <td>21 平台网关适配器消息路由 + <code>Curator</code> 自动策展互动</td>
+            <td>终端 TUI / App + PR/Diff 审查流 + <strong><code>apply-patch</code> V4A</strong></td>
+            <td>纯净终端流式输出，最小化抽象与界面噪音，全程透明可见</td>
           </tr>
           <tr>
             <td><strong>记忆与定制体系</strong></td>
             <td>5 层发现 + 双 20K 预算池 + <code>AGENTS.md</code> / Skills / Plugins / Hooks / Sidecars</td>
-            <td>SQLite WAL + FTS5 + <code>MEMORY.md</code> + 闭环自学习 Skills</td>
-            <td>分层 <code>AGENTS.md</code> 指令链 + 仓库脚本/环境配置</td>
-            <td>极简文件系统指令 + 插件式工具扩展</td>
+            <td><strong>SQLite WAL (Schema v35) + FTS5</strong> · <code>MEMORY.md</code> / <code>USER.md</code> / <code>SKILL.md</code></td>
+            <td>分层 <code>AGENTS.md</code> + 本地会话日志 + 仓库配置</td>
+            <td><strong>JSONL tree sessions</strong> 分支会话 + <strong><code>pi-durable</code></strong> 持久化扩展</td>
           </tr>
           <tr>
             <td><strong>多智能体编排</strong></td>
             <td>Subagents（深≤10）+ <code>/run-workflow</code> + <code>/swarm</code> + <code>/boost</code> + <code>/teamwork</code></td>
-            <td>子代理委托 + 多 Profile 隔离网关 + 定时任务</td>
-            <td>云端并行任务执行容器（每任务独立工作区）</td>
-            <td>单线程优先，按需通过外部组合扩展</td>
+            <td>子代理委托 + 多 Profile 隔离网关 + 后台定时任务调度</td>
+            <td>本地 <strong><code>agent-message-board</code></strong> 多代理总线 + 并行子代理协同</td>
+            <td>单线程优先，按需通过外部组合与插件扩展多代理能力</td>
           </tr>
           <tr>
             <td><strong>安全与沙箱</strong></td>
-            <td>Workspace Trust + OS 原生沙箱（Seatbelt/NS/AppContainer）+ <code>Deny&gt;Ask&gt;Allow</code></td>
-            <td>6 大终端沙箱后端 + 安全审批与路径隔离</td>
-            <td>容器化网络关闭沙箱 + Seatbelt/Landlock + 审批模式</td>
-            <td>透明可见本地执行，依赖用户审阅与外围容器</td>
+            <td>Workspace Trust + OS 沙箱（Seatbelt / NS / AppContainer）+ <code>Deny&gt;Ask&gt;Allow</code></td>
+            <td><strong>7 种内置终端后端（含 <code>device</code>）</strong>+ 安全审批与路径隔离</td>
+            <td>本地 <strong><code>bwrap + seccomp</code></strong>（Landlock 为 legacy）/ Seatbelt <code>(deny default)</code> / Windows ACL</td>
+            <td>透明可见本地执行，依赖显式工具审阅与外部容器隔离</td>
           </tr>
         </tbody>
       </table>
@@ -1180,17 +1180,17 @@ def d14_four_way() -> str:
 
     <div class="grid g4 mt14">
       <div class="card b-purple"><div class="card-h">学 Antigravity</div><div class="card-b">透明 Artifacts 门禁、双模型 Orchestrator、MCP Apps 富交互与企业级多端信任边界。</div></div>
-      <div class="card b-blue"><div class="card-h">学 Hermes</div><div class="card-b">Prompt Cache 保鲜铁律、双层压缩、闭环自学习 Skill 策展与多消息平台网关。</div></div>
-      <div class="card b-teal"><div class="card-h">学 Codex</div><div class="card-b">极致精炼的编码 Loop、高确定性 Patch 应用与默认断网容器沙箱验证。</div></div>
-      <div class="card b-slate"><div class="card-h">学 Pi</div><div class="card-b">克制极简的哲学：只保留最核心的循环与工具，把一切复杂度留给显式扩展。</div></div>
+      <div class="card b-blue"><div class="card-h">学 Hermes</div><div class="card-b">43 阶段管线、Prompt Cache 保鲜、Schema v35 记忆策展与 7 种后端 + 21 网关。</div></div>
+      <div class="card b-teal"><div class="card-h">学 Codex</div><div class="card-b">Rust 本地原生沙箱（bwrap+seccomp / Seatbelt / ACL）、多代理总线与 <code>apply-patch</code> V4A。</div></div>
+      <div class="card b-slate"><div class="card-h">学 Pi</div><div class="card-b">TS monorepo 极简哲学：JSONL 树状会话、QuickJS/WASM <code>pi-codemode</code> 与显式扩展。</div></div>
     </div>
     """
     return wrap_sheet(
         "14 · 四大架构横向对比：Google Antigravity vs Hermes vs Codex vs Pi",
-        "不存在“唯一最优解”，每一套顶级 Harness 都是针对不同核心瓶颈做出的精准工程权衡",
+        "对齐公开基线（Hermes v1.0.6 / Codex 968b740 / Pi v1.8.0）：每套顶级 Harness 都针对核心瓶颈做了精准权衡",
         "横向对比",
         body,
-        "Antigravity 赢在“平台化透明协作与多智能体梯度”，Hermes 赢在“自进化与缓存工程”，Codex 赢在“容器化编码”，Pi 赢在“极简掌控感”。",
+        "Antigravity 赢在“平台化透明协作”，Hermes 赢在“自进化与 43 阶段管线”，Codex 赢在“Rust 本地沙箱与总线”，Pi 赢在“极简掌控感”。",
         SRC_TAG,
         AGY_CSS,
     )
@@ -1230,7 +1230,7 @@ def d16_evolution() -> str:
     <div class="grid g3" style="gap:12px;">
       <div class="card b-slate">
         <div class="card-h"><span class="num n-slate">0</span>骨架与契约</div>
-        <div class="card-b">明确零依赖纯 Python 3.11+ 标准库底线与 6 大模块职责，设计 <code>--demo</code> 无 Key 端到端演示脚本。</div>
+        <div class="card-b">明确零依赖纯 Python 3.9+ 标准库底线与 6 大模块职责，设计 <code>--demo</code> 无 Key 端到端演示脚本。</div>
       </div>
       <div class="card b-blue">
         <div class="card-h"><span class="num n-blue">1</span>Artifacts 透明层</div>
@@ -1276,7 +1276,7 @@ def d16_evolution() -> str:
         "把宏大的多端平台拆成 6 个低耦合、可单测的小模块，每走一步都能跑通并亲眼验证核心不变量",
         "实战路线",
         body,
-        "造轮子不是复制所有 UI，而是用 ~500 行纯净代码锁死“透明计划、分层发现、渐进披露、硬拦截、双模型回交、并行编排”六大灵魂。",
+        "造轮子不是复制所有 UI，而是用 1,307 行纯净标准库代码锁死“透明计划、分层发现、渐进披露、硬拦截、双模型回交、并行编排”六大灵魂。",
         SRC_TAG,
         AGY_CSS,
     )

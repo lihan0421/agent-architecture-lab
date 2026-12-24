@@ -393,7 +393,7 @@ def d03_sq_eq() -> str:
         <div class="card b-slate"><div class="card-h">Submission Dispatcher</div><div class="card-b">循环消费 <span class="mono">rx_sub</span>，决定启动新 Turn、向当前 Turn 注入纠偏（Steer）或立即 Interrupt。</div></div>
         <div class="card b-slate"><div class="card-h">Turn Actor &amp; 挂起恢复</div><div class="card-b">遇到审批/用户输入时释放执行锁，等待 <span class="mono">SubmissionOp::Answer</span> 投递后精准恢复。</div></div>
         <div class="card b-teal"><div class="card-h">Cancel Token &amp; 生命周期</div><div class="card-b">随时响应 <span class="mono">Op::Interrupt</span> 与 <span class="mono">Op::Shutdown</span>，取消在飞网络流和子进程。</div></div>
-        <div class="card b-amber"><div class="card-h">Turn Recording &amp; Rollout</div><div class="card-b">每次事件与工具输出旁路落盘，与 UI 渲染速度彻底解耦。</div></div>
+        <div class="card b-amber"><div class="card-h">Turn Recording &amp; Rollout</div><div class="card-b">每次事件与工具输出旁路落盘，与 UI 渲染速度解耦。</div></div>
       </div>
       <div class="card mt10" style="background:#FFFBEB;border-color:#FCD34D;">
         <div class="card-h" style="color:#92400E;">⚡ 为什么容量必须有界（512）而不是无界队列？</div>
@@ -544,7 +544,7 @@ def d05_apply_patch() -> str:
           ④ <strong>Unicode Normalize</strong> 统一弯引号/破折号等标点。
         </div></div>
         <div class="card b-amber"><div class="card-h"><span class="num n-amber">3</span> 边界与策略预检</div><div class="card-b">解析所有路径为 <span class="mono">PathUri</span>，拒绝 <span class="mono">..</span> 逃逸与越界符号链接，经由 <span class="mono">PatchPolicyMatcher</span> 核对沙箱与审批策略。</div></div>
-        <div class="card b-purple"><div class="card-h"><span class="num n-purple">4</span> 先在内存中算完，再事务级落盘</div><div class="card-b">任何 Hunk 匹配失败立即中止，不留下“改了一半的破损代码库”；同时输出人类可读 Unified Diff 供 UI 展示与审计。</div></div>
+        <div class="card b-purple"><div class="card-h"><span class="num n-purple">4</span> 先在内存中算完，再事务级落盘</div><div class="card-b">任何 Hunk 匹配失败立即中止，不留下“改了一半的破损代码库”；同时输出 Unified Diff 供展示审计。</div></div>
       </div>
     </div>
   </div>
@@ -554,7 +554,7 @@ def d05_apply_patch() -> str:
     <div class="flex" style="align-items:center;gap:10px;">
       <div class="card b-teal" style="flex:1;"><div class="card-h">模型调用 shell</div><div class="card-b"><span class="mono">apply_patch &lt;&lt;'EOF' ... EOF</span> 或直接调用工具函数</div></div>
       <div class="arr-r">→</div>
-      <div class="card b-teal" style="flex:1;"><div class="card-h">codex-arg0 拦截</div><div class="card-b">识别 <span class="mono">--codex-run-as-apply-patch</span> 标志，无需额外分发外部二进制</div></div>
+      <div class="card b-teal" style="flex:1;"><div class="card-h">codex-arg0 拦截</div><div class="card-b">识别 <span class="mono">--codex-run-as-apply-patch</span> 标志，无需额外分发独立二进制</div></div>
       <div class="arr-r">→</div>
       <div class="card b-teal" style="flex:1;"><div class="card-h">保留行尾 &amp; 边界防御</div><div class="card-b">始终保留 CRLF/LF 行尾；防御 <span class="mono">pattern.len() &gt; lines.len()</span> 历史越界 Bug</div></div>
     </div>
@@ -864,7 +864,7 @@ def d10_app_server() -> str:
       <div class="zone t-green" style="width:42%;">
         <div class="zone-title"><div class="zleft"><span class="pill p-green">app-server 宿主中枢</span></div></div>
         <div class="grid g2">
-          <div class="card b-green"><div class="card-h">message_processor</div><div class="card-b">请求路由、工作区选择、线程生命周期管理</div></div>
+          <div class="card b-green"><div class="card-h">message_processor</div><div class="card-b">请求路由、工作区与线程生命周期</div></div>
           <div class="card b-green"><div class="card-h">turn_admission</div><div class="card-b">准入控制、并发排队与鉴权校验</div></div>
           <div class="card b-teal"><div class="card-h">config_manager</div><div class="card-b">多层配置合并、模型供应商热更新与凭据编辑</div></div>
           <div class="card b-amber"><div class="card-h">thread_state &amp; cost</div><div class="card-b">会话投影、实时费用估算 worker、断线恢复</div></div>
@@ -1052,7 +1052,7 @@ def d13_rollout_config() -> str:
         <div class="card b-teal"><div class="card-h">append-only JSONL 会话流水</div><div class="card-b">每行一个 <span class="mono">RolloutLine</span>（含 <span class="mono">RolloutItem</span> 与递增序号 ordinal），写入通过 <span class="mono">writer_lock.rs</span> 防并发写坏。</div></div>
         <div class="card b-blue"><div class="card-h">大文件毫秒级读取</div><div class="card-b"><span class="mono">reverse_jsonl_scanner.rs</span> 倒序扫尾部恢复最近状态；<span class="mono">seekable_reader.rs</span> 按字节偏移随机读取，不把 200MB 历史全塞进内存。</div></div>
         <div class="card b-amber"><div class="card-h">压缩 + SQLite 状态索引</div><div class="card-b"><span class="mono">compression.rs</span> 自动压冷会话；<span class="mono">state_db.rs</span> + <span class="mono">session_index.rs</span> 支撑跨会话搜索、列表与指标统计。</div></div>
-        <div class="card b-purple"><div class="card-h">图片信封与降级占位</div><div class="card-b"><span class="mono">image_envelope.rs</span> 剥离超大 base64；图片丢失时优雅替换为 <span class="mono">UNAVAILABLE_IMAGE_TEXT</span> 保证历史仍可回放。</div></div>
+        <div class="card b-purple"><div class="card-h">图片信封与降级占位</div><div class="card-b"><span class="mono">image_envelope.rs</span> 剥离超大 base64；图片丢失时替换为 <span class="mono">UNAVAILABLE_IMAGE_TEXT</span> 保证历史回放。</div></div>
       </div>
     </div>
 
@@ -1065,7 +1065,7 @@ def d13_rollout_config() -> str:
         </div>
         <div class="card b-amber">
           <div class="card-h">多层配置覆盖栈</div>
-          <div class="card-b">系统托管策略 → 全局 <span class="mono">config.toml</span> → 命名的 <span class="mono">ProfileV2Name</span> → 项目级覆盖 → 单次命令行参数，逐层校验约束。</div>
+          <div class="card-b">系统托管策略 → 全局 <span class="mono">config.toml</span> → 命名的 <span class="mono">ProfileV2Name</span> → 项目级覆盖 → 单次命令行参数，逐层校验。</div>
         </div>
         <div class="card b-red">
           <div class="card-h">keyring-store（绝不把秘钥明文打印到日志）</div>
@@ -1097,8 +1097,8 @@ def d14_three_way() -> str:
       <tr>
         <th style="width:16%;">核心维度</th>
         <th style="width:28%;background:#065F46;">⚡ OpenAI Codex CLI (Rust)</th>
-        <th style="width:28%;background:#1E3A8A;">☤ Hermes Agent (Python)</th>
-        <th style="width:28%;background:#6D28D9;">π Pi Coding Agent (TypeScript)</th>
+        <th style="width:28%;background:#1E3A8A;">☤ Hermes Agent v1.0.6 (Python)</th>
+        <th style="width:28%;background:#6D28D9;">π Pi Coding Agent v1.8.0 (TypeScript)</th>
       </tr>
     </thead>
     <tbody>
@@ -1110,37 +1110,37 @@ def d14_three_way() -> str:
       </tr>
       <tr>
         <td><strong>运行时与并发</strong></td>
-        <td>Rust Edition 2024 + Tokio + 有界 SQ/EQ（cap=512）</td>
-        <td>Python 同步/异步混合 + 43 个 Turn Loop 阶段</td>
-        <td>Node/TS 事件循环 + 极轻量状态机与插件管线</td>
+        <td>Rust Edition 2024 · 177 Crates · SQ/EQ（cap=512）</td>
+        <td>Python 异步/同步混合 · 43 个 <span class="mono">turn_*.py</span> 阶段</td>
+        <td>TS Monorepo（pi-ai / agent-core / coding-agent / durable / env）</td>
       </tr>
       <tr>
         <td><strong>代码修改策略</strong></td>
-        <td>专属 <span class="mono">apply-patch</span> V4A 语法 + 4 级容错匹配 + 事务回滚</td>
+        <td>专属 <span class="mono">apply-patch</span> V4A 语法 + 4 级匹配 + 事务回滚</td>
         <td>多工具文件编辑 + 补丁/命令行灵活组合</td>
-        <td>极简 read / write / edit / bash 核心四件套</td>
+        <td>极简 read/write/edit/bash + QuickJS/WASM <span class="mono">pi-codemode</span></td>
       </tr>
       <tr>
         <td><strong>安全隔离强度</strong></td>
-        <td><strong>最高</strong>：Seatbelt / bwrap+seccomp / Windows ACL + ExecPolicy + Guardian</td>
-        <td><strong>高</strong>：6 大终端后端（Local/Docker/Modal/SSH/Daytona/Singularity）</td>
+        <td><strong>最高</strong>：内置 bwrap+seccomp（Landlock 兼容）/ Seatbelt / Windows ACL + .codex/.git 只读 + guardian-v2/v3</td>
+        <td><strong>高</strong>：7 大内置终端后端（local/docker/ssh/modal/daytona/vercel_sandbox/device）</td>
         <td><strong>轻量可控</strong>：依赖工具钩子、用户确认与宿主容器</td>
       </tr>
       <tr>
         <td><strong>记忆与自进化</strong></td>
         <td><span class="mono">ext/memories</span> 笔记 + <span class="mono">rollout</span> JSONL 回放</td>
-        <td><strong>极强</strong>：SQLite WAL + FTS5 + MEMORY/SKILL + Curator</td>
-        <td>会话树分支持久化 + 精简上下文压缩</td>
+        <td><strong>极强</strong>：SQLite WAL (v35) + FTS5 + MEMORY/USER/SKILL + Curator</td>
+        <td>JSONL 树形会话 + 简洁上下文压缩</td>
       </tr>
       <tr>
         <td><strong>扩展与多端</strong></td>
-        <td>17 个 <span class="mono">ext/</span> + 14 个 Hooks + App-Server 统一驱动 CLI/IDE/App</td>
-        <td>37 个 Provider + 21 个 IM 网关 + 多 Profile 隔离</td>
+        <td>17 个 <span class="mono">ext/</span> + 14 个 Hooks + <span class="mono">agent-message-board</span> + App-Server</td>
+        <td>37 个 Provider 插件 + 21 个平台适配器 + <span class="mono">delegate_task</span></td>
         <td>TS Extension / Skill / Prompt 模板热加载</td>
       </tr>
       <tr>
         <td><strong>最适合抄什么</strong></td>
-        <td>SQ/EQ 解耦、V4A 原子补丁、原生 OS 沙箱、Guardian 分离评审</td>
+        <td>SQ/EQ 解耦、V4A 补丁、原生 OS 沙箱、Guardian 分离</td>
         <td>Prompt Cache 铁律、FTS5 检索、闭环记忆演化与流式网关</td>
         <td>极小核心循环、干净的扩展 API 与低心智负担开发体验</td>
       </tr>
@@ -1242,16 +1242,16 @@ def d17_blueprint() -> str:
   <div class="zone t-green">
     <div class="zone-title"><div class="zleft"><span class="pill p-green">14 项行为契约测试覆盖清单</span></div><span class="chip c-green">python3 -m unittest discover -s tests</span></div>
     <div class="grid g3" style="font-size:11px;">
-      <div class="card"><span class="chip c-blue">01–04</span> V4A 新增/修改/删除文件、4 级模糊匹配、坏 Hunk <strong>原子回滚</strong>、工作区逃逸 &amp; <span class="mono">.git/hooks</span> 拦截</div>
-      <div class="card"><span class="chip c-amber">05–08</span> ExecPolicy <span class="mono">allow/prompt/forbidden</span>、最严优先语义、<span class="mono">read-only</span> 阻断写、<span class="mono">never</span> 拒审策略</div>
-      <div class="card"><span class="chip c-red">09–14</span> Guardian 拦截删库/外传密钥、放行安全测试命令、SQ/EQ 异步往返与中断、Rollout 写入回放、端到端 <span class="mono">--demo</span> 闭环</div>
+      <div class="card"><span class="chip c-blue">01–05</span> V4A 新增/修改/移动/删除、4 级模糊匹配、坏 Hunk 零副作用、故障<strong>原子回滚</strong>、逃逸 &amp; <span class="mono">.git/hooks</span>/<span class="mono">.codex</span> 拦截</div>
+      <div class="card"><span class="chip c-amber">06–08</span> ExecPolicy <span class="mono">allow/prompt/forbidden</span> 最严优先、<span class="mono">never</span> 拒审策略、<span class="mono">read-only</span> 阻断写 &amp; <span class="mono">.git/</span> 保护</div>
+      <div class="card"><span class="chip c-red">09–14</span> Guardian 拦截删库/外传 &amp; 放行单测/强推升级、Rollout 写入回放、SQ/EQ 异步往返、端到端 <span class="mono">--demo</span> 闭环</div>
     </div>
   </div>
 </div>
 """
     return sheet(
         "mini_codex/ 7 模块代码蓝图与测试契约",
-        "02-openai-codex/mini_codex/：用不到 1,000 行纯标准库 Python 复刻 Codex 最硬核的 7 个设计不变量",
+        "02-openai-codex/mini_codex/：用约 1,434 行纯标准库 Python（核心 7 模块 1,380 行）复刻 Codex 最硬核的架构不变量",
         "17 · 代码蓝图",
         body,
         "最小可行复刻不是阉割核心——Mini-Codex 完整保留了 SQ/EQ、V4A 原子回滚、ExecPolicy、Guardian 和 JSONL Rollout 五大骨架。",

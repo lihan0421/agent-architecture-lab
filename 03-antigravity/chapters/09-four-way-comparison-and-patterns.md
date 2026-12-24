@@ -1,6 +1,6 @@
 # 第 9 章：四大架构横向对比与 10 条黄金设计模式 —— Antigravity vs Hermes vs Codex vs Pi
 
-> **一句话心智模型**：**没有“通吃一切场景”的唯一银弹——四套顶级 Agent Harness 各自盯死了一个最痛的核心矛盾：Google Antigravity 解决“平台化多端透明协作”，Hermes Agent 解决“全天候自进化与缓存保鲜”，OpenAI Codex 解决“强沙箱工程化编码”，Pi 解决“极简克制与绝对掌控”。**
+> **一句话心智模型**：**没有“通吃一切场景”的唯一银弹——四套顶级 Agent Harness 各自盯死了一个最痛的核心矛盾：Google Antigravity 解决“平台化多端透明协作”，Hermes Agent（`v1.0.6`）解决“43 阶段管线、自进化与缓存保鲜”，OpenAI Codex（`968b740`）解决“Rust 本地优先强沙箱与多代理总线”，Pi（`v1.8.0`）解决“TypeScript monorepo 极简克制与绝对掌控”。**
 
 ---
 
@@ -9,9 +9,9 @@
 把四套系统放在一起评“谁最强”，其实就像问“航母和摩托车谁更好”一样没意义。真正懂行的架构师会问：**它们各自把工程预算砸在了哪条刀刃上？**
 
 - **Google Antigravity**：像一座配备指挥大厅、无人机甲板、手机遥控终端和门禁安检的**现代化多端协作平台**——它默认假设你要同时指挥多个任务、需要给人类看计划与验收单、还要把插件/浏览器/权限管得井井有条。
-- **Hermes Agent**：像一辆带太阳能板、大容量记忆仓库、能自己总结路书、还能同时接 21 个对讲机频道的**长续航通用自进化房车**——它在 Prompt Cache 保鲜、双层压缩、闭环自学习 Skills 和多消息平台网关上卷到了极致。
-- **OpenAI Codex**：像一台封闭式、默认断网、专攻精准焊接与测试验收的**装甲工程施工车**——每一行改动走确定性 Patch 与严格沙箱容器，极擅长高强度异步编码任务。
-- **Pi**：像一台没有任何多余按钮、拆开就能看清每一个齿轮的**极简手摇磨豆机**——刻意压低内置工具与提示词复杂度，把全部扩展权交还给开发者自己。
+- **Hermes Agent（`04033c29c63` / `v1.0.6`）**：像一辆带太阳能板、大容量记忆仓库、能自己总结路书、还能同时接 21 个对讲机频道的**长续航通用自进化房车**——它在 `43` 个 `turn_*.py` 回合阶段、`37` 个 Provider 插件、Prompt Cache 保鲜、SQLite WAL（Schema v35）+ FTS5、闭环自学习 `SKILL.md` 与 `7` 种内置终端后端（含 `device`）上卷到了极致。
+- **OpenAI Codex（`openai/codex` HEAD `968b740`）**：像一台由 **Rust 177 crates** 精密锻造的**本地优先装甲工程施工车**——每一行改动走确定性 `apply-patch` V4A，命令锁在 Linux `bwrap + seccomp`（Landlock 为 legacy）、macOS Seatbelt `(deny default)` 与 Windows ACL 原生沙箱里，同时内置本地 `agent-message-board` 多代理总线、`guardian-v2/v3` 审查与 V8 `code-mode`。
+- **Pi（`v1.8.0`）**：像一台没有任何多余按钮、拆开就能看清每一个齿轮的**极简手摇磨豆机**——基于精炼的 TypeScript monorepo 构建，用 JSONL 树状会话、QuickJS/WASM `pi-codemode` 和 `pi-durable` 刻意压低内置复杂度，把全部扩展权交还给开发者自己。
 
 ![四大 Agent 架构横向对比](../assets/diagrams/14-four-way-comparison.png)
 
@@ -21,27 +21,27 @@
 
 ### 1. 推理与模型调度策略
 - **Antigravity**：主推 **Orchestrator 单 Turn 双模型协作**（Neon/Carbon 负责规划与遇阻救火，Helium/Hydrogen 吞掉高速执行步骤），兼顾智商、速度与配额。
-- **Hermes**：支持 37 个 Provider 插件，将 **Prompt Caching 前缀稳定性** 视为“神圣铁律”，宁可延后修改也要守住高缓存命中率。
-- **Codex**：围绕高推理编码模型构建简洁主循环与多档 reasoning effort 控制。
-- **Pi**：完全不绑定特定厂商，保持透明直连循环，让开发者亲自决定何时换模型、何时压上下文。
+- **Hermes（`v1.0.6`）**：围绕 **`43` 个 `turn_*.py` 阶段**组织清晰回合管线，支持 **`37` 个 Provider 插件**，将 **Prompt Caching 前缀稳定性**视为“神圣铁律”，宁可延后修改也要守住高缓存命中率。
+- **Codex（`968b740`）**：基于 **Rust 177 crates** 围绕高推理编码模型构建本地引擎与多档 reasoning effort 控制，并结合 **`guardian-v2/v3`** 审查与 **V8 `code-mode`** 提升执行安全与编程化工具调用能力。
+- **Pi（`v1.8.0`）**：在轻量 **TypeScript monorepo** 内保持透明直连循环，完全不绑定特定厂商，并通过 **QuickJS/WASM `pi-codemode`** 把复杂控制流留给按需代码扩展。
 
 ### 2. 人机协作与透明度设计
 - **Antigravity** 把 UX 做到了目前行业最完整的高度：**`implementation_plan.md` 阻断门 + 行内划词评论打包 Chip + `walkthrough.md` 验收报告 + 内置浏览器实时光标 + MCP Apps 交互 UI + 手机 Needs you 队列**。
-- **Hermes** 强在**多平台异步触达**（21 个消息网关适配 + 多 Profile 隔离），人在 Telegram/Slack 里就能指挥长程任务。
-- **Codex** 强在**异步任务卡与标准 Git Diff / PR 审查流**，天然契合经典代码评审心智。
-- **Pi** 选择**零界面噪音的纯净终端流**，最受喜欢完全掌控每一条工具调用的硬核极客偏爱。
+- **Hermes** 强在**多平台异步触达**（**`21` 个平台网关适配器** + 多 Profile 隔离），人在 Telegram/Slack 里就能指挥长程任务并接收 `Curator` 记忆策展反馈。
+- **Codex** 强在**终端 TUI / 桌面协作流、标准 Git Diff / PR 审查与确定性 `apply-patch` V4A 补丁**，天然契合高强度工程代码评审心智。
+- **Pi** 选择**零界面噪音的纯净终端流**，最受喜欢完全掌控每一条工具调用与分支会话的硬核极客偏爱。
 
 ### 3. 记忆、规范与扩展体系
 - **Antigravity**：重工程秩序——**5 层发现 + `realpath` 去重 + 双独立 20K 预算池 + Rules/Skills/Plugins/Hooks/Sidecars 五大原语**，适合中大型团队和企业级治理。
-- **Hermes**：重长期自进化——**SQLite WAL + FTS5 全文检索 + `MEMORY.md` + Curator 自动策展与自学习 Skills 闭环**，越用越懂你。
-- **Codex**：重轻量约定——以分层 `AGENTS.md` 为主轴，贴合仓库自身脚本与容器环境。
-- **Pi**：重克制组合——极简文件系统指令与小巧插件，坚决反对“把一切塞进核心二进制”。
+- **Hermes**：重长期自进化——**SQLite WAL（Schema v35）+ FTS5 全文检索 + `MEMORY.md` / `USER.md` / `SKILL.md` + `Curator` 自动策展闭环**，越用越懂你。
+- **Codex**：重轻量约定与工程闭环——以分层 `AGENTS.md` 指令链、本地持久化状态与仓库脚本环境为主轴。
+- **Pi**：重克制组合——基于 **JSONL tree sessions（树状分支会话）**与 **`pi-durable`** 持久化扩展，坚决反对“把一切塞进核心二进制”。
 
 ### 4. 多智能体编排与安全隔离
 - **Antigravity** 提供了最细腻的编排阶梯：`Single → Orchestrator → Subagents(深≤10) → /run-workflow → /swarm → /boost → /teamwork`；安全层则用 **Workspace Trust + 原生 OS 沙箱 + `Deny > Ask > Allow` 编译入沙箱 + Trusted CLIs** 织出严密防线。
-- **Hermes** 提供多 Profile 隔离网关与 6 大终端沙箱后端，主打个人助理与多角色长期常驻。
-- **Codex** 主打每任务独立容器化、默认断网沙箱与强确定性执行。
-- **Pi** 默认单线程透明执行，把隔离交给开发者外部的 Docker/容器环境。
+- **Hermes** 提供多 Profile 隔离网关与 **`7` 种内置终端后端（含 `device`）**，覆盖本地与远端执行场景，主打全天候个人助理与多角色长期常驻。
+- **Codex** 在本地内置 **`agent-message-board` 多代理总线**协同多个智能体，并依靠 **Linux `bwrap + seccomp`（Landlock 为 legacy）/ macOS Seatbelt `(deny default)` / Windows ACL** 三端原生沙箱与 **`guardian-v2/v3`** 审查护航。
+- **Pi** 默认单线程透明执行，把隔离交给开发者外部的容器或受限环境，把核心保持得纤细可读。
 
 ---
 
@@ -69,9 +69,9 @@
 | 你的真实目标 | 最值得重点借鉴的架构 |
 | --- | --- |
 | 打造面向全公司研发/产品的多端协作平台 | **Antigravity**（Artifacts + 双模型 + 5 层定制 + 权限编译沙箱） |
-| 打造个人 7×24 常驻数字分身与跨聊天工具助手 | **Hermes Agent**（Prompt Cache 保鲜 + 记忆策展 + 21 平台网关） |
-| 打造自动化修 PR、跑 CI 任务的容器化编码 Worker | **OpenAI Codex**（精简主循环 + 强断网沙箱 + 高确定性补丁） |
-| 打造教学内核、研究原型或高可控终端黑客工具 | **Pi**（极简核心 + 显式工具 + 零隐藏魔法） |
+| 打造个人 7×24 常驻数字分身与跨聊天工具助手 | **Hermes Agent（`v1.0.6`）**（43 阶段管线 + Schema v35 记忆策展 + 7 种终端后端 + 21 平台网关） |
+| 打造高性能本地优先工程编码内核与多代理工作站 | **OpenAI Codex（`968b740`）**（Rust 177 crates + `bwrap+seccomp`/Seatbelt/ACL + `agent-message-board` + `apply-patch` V4A） |
+| 打造教学内核、研究原型或高可控终端黑客工具 | **Pi（`v1.8.0`）**（TypeScript monorepo + JSONL tree sessions + QuickJS/WASM `pi-codemode` + `pi-durable`） |
 
 ### 给自研团队的“分阶段演进建议”：别第一天就抄全套
 

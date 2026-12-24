@@ -8,14 +8,14 @@
 
 只看一个项目的源码，很容易把“它适合自己的取舍”误以为“宇宙通用真理”。把当前最典型的三大开源 Agent 放到同一张桌子上横评，很多设计决策瞬间就豁然开朗了：
 
-| 对比维度 | ⚡ OpenAI Codex CLI (Rust) | ☤ Hermes Agent (Python) | π Pi Coding Agent (TypeScript) |
+| 对比维度 | ⚡ OpenAI Codex CLI (Rust) | ☤ Hermes Agent v1.0.6 (Python) | π Pi Coding Agent v1.8.0 (TypeScript) |
 | --- | --- | --- | --- |
 | **定位与哲学** | 企业级编码代理堡垒、安全边界与全端统一底座 | 可自进化通用助手、IM 网关与长期记忆闭环 | 极客友好、极简内核、靠插件长出一切能力 |
-| **核心并发模型** | Rust Tokio + 有界 SQ/EQ（`cap=512`） | Python 43 阶段 Turn Loop + 异步网关 | Node/TS 单线程事件循环 + 轻量钩子管线 |
-| **代码编辑哲学** | V4A 无行号语义补丁 + 4 级容错 + 事务回滚 | 多工具文件编辑与补丁/终端灵活组合 | 极简 `read / write / edit / bash` 四件套 |
-| **安全防御层级** | **内核级原生 OS 沙箱**（Seatbelt / bwrap+seccomp / ACL）+ Starlark ExecPolicy + Guardian v2/v3 | 6 大终端后端隔离（Local / Docker / SSH / Modal 等） | 轻量工具钩子 + 宿主容器 + 用户确认 |
-| **记忆与学习** | `ext/memories` 笔记 + `rollout` JSONL 回放 | **闭环极强**：SQLite WAL + FTS5 + MEMORY/SKILL + Curator | 树形会话分支 + 简洁上下文压缩 |
-| **多端与生态** | `app-server` 驱动 CLI / IDE / Desktop / Remote + 17 `ext/` | 37 个模型 Provider + 21 个 IM 平台网关 + 多 Profile | TypeScript 扩展 / Skill / Prompt 模板热加载 |
+| **核心并发与规模** | Rust Edition 2024、`177` Crates / `6,727` `.rs`、有界 SQ/EQ（`cap=512`） | Python **`43` 个 `turn_*.py` 阶段** + 异步网关 | TS Monorepo（`pi-ai`、`pi-agent-core`、`pi-coding-agent`、`pi-durable`、`pi-env`） |
+| **代码编辑哲学** | V4A 无行号语义补丁 + 4 级 `seek_sequence` + 事务回滚 | 多工具文件编辑与补丁/终端灵活组合 | 极简 `read / write / edit / bash` + QuickJS/WASM `pi-codemode` |
+| **安全防御层级** | **内核级原生 OS 沙箱**（内置 `bwrap`+seccomp BPF / Landlock 旧路径兼容、macOS Seatbelt `(deny default)`、Windows ACL）+ `.codex`/`.git` 只读子路径 + Starlark ExecPolicy + `guardian-v2/v3` + V8 `code-mode` | **`7` 大内置终端后端隔离**（`local / docker / ssh / modal / daytona / vercel_sandbox / device`） | 轻量工具钩子 + 宿主容器 + 用户确认 |
+| **记忆与学习** | `ext/memories` 笔记 + `rollout` JSONL 回放 | **闭环极强**：SQLite WAL（Schema v35）+ FTS5 + `MEMORY.md`/`USER.md`/`SKILL.md` + `Curator` | JSONL 树形会话分支 + 简洁上下文压缩 |
+| **多端与生态** | `app-server` 驱动 CLI / IDE / Desktop / Remote、`agent-message-board`、`14` 个 Hook 事件、`17` 个 `ext/` | **`37` 个模型 Provider 插件** + **`21` 个平台适配器** + `delegate_task`（`leaf`/`orchestrator`） | TypeScript 扩展 / Skill / Prompt 模板热加载 |
 
 **怎么选型或借鉴？记住这三句话：**
 

@@ -215,7 +215,7 @@ footer a { color: var(--accent); text-decoration: none; }
       <div class="pcard-body">
         <span class="pcard-tag t-emerald">02 · 极致安全 &amp; Rust 编码内核</span>
         <h3>OpenAI Codex CLI (codex-rs)</h3>
-        <p>拆解 OpenAI 开源的 Rust 编程 Agent 内核：SQ/EQ 异步双队列、Responses API、V4A 原子补丁、三大 OS 原生沙箱（Seatbelt / Landlock+seccomp / Restricted Token）、ExecPolicy 审批、Guardian 安全审查官与 Multi-Agent 消息看板。</p>
+        <p>拆解 OpenAI 开源的 Rust 编程 Agent 内核：SQ/EQ 异步双队列、Responses API、V4A 原子补丁、三大 OS 原生沙箱（Seatbelt / bwrap+seccomp / Windows ACL）、ExecPolicy 审批、Guardian 安全审查官与 Multi-Agent 消息看板。</p>
         <div class="pcard-meta">
           <span class="chip">10 章 + 导读</span>
           <span class="chip">18 张高清图</span>
@@ -280,8 +280,8 @@ footer a { color: var(--accent); text-decoration: none; }
         </tr>
         <tr>
           <td><strong>沙箱与安全</strong></td>
-          <td>7 种终端后端 + 父进程优先回收 + 周期护栏</td>
-          <td>OS 原生沙箱 + <code>execpolicy</code> + Guardian AI 审查</td>
+          <td><code>7</code> 种内置终端后端 + 父进程优先回收 + 周期护栏</td>
+          <td>Seatbelt / bwrap+seccomp / ACL + <code>execpolicy</code> + Guardian v2/v3</td>
           <td>Workspace Trust + Sandbox + Allow/Deny 策略</td>
           <td><code>pi-codemode</code> QuickJS/WASM 沙箱</td>
         </tr>
